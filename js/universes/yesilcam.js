@@ -1,0 +1,150 @@
+export const yesilcamUniverse = {
+  "id": "yesilcam",
+  "name": "Yeşilçam Filmleri",
+  "subtitle": "Türk Sineması Klasikleri",
+  "category": "Evrenler",
+  "icon": "🎞️",
+  "accentColor": "#ef4444",
+  "characters": [
+    {
+      "id": "yc-1",
+      "name": "Hababam Sınıfı",
+      "faction": "Komedi",
+      "title": "1975 • Ertem Eğilmez",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/6/6f/Hababam-sinifi.jpg/330px-Hababam-sinifi.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-2",
+      "name": "Süt Kardeşler",
+      "faction": "Komedi",
+      "title": "1976 • Gulyabani",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/f/fb/Sut_Kardesler.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "id": "yc-3",
+      "name": "Şabanoğlu Şaban",
+      "faction": "Komedi",
+      "title": "1977 • Kemal Sunal",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/7/79/%C5%9Eabano%C4%9Flu%C5%9Faban.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "id": "yc-4",
+      "name": "Kibar Feyzo",
+      "faction": "Komedi & Taşlama",
+      "title": "1978 • Atıf Yılmaz",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/4/4a/Kibar_Feyzo.jpg/330px-Kibar_Feyzo.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-5",
+      "name": "Çöpçüler Kralı",
+      "faction": "Komedi",
+      "title": "1977 • Zeki Ökten",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/b/b9/Copculer-krali.jpg/330px-Copculer-krali.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-6",
+      "name": "Selvi Boylum Al Yazmalım",
+      "faction": "Romantik & Dram",
+      "title": "1977 • Sevgi Emektir",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/2/29/Selvi_Boylum_Al_Yazmal%C4%B1m_afi%C5%9Fi.jpg/330px-Selvi_Boylum_Al_Yazmal%C4%B1m_afi%C5%9Fi.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-7",
+      "name": "Canım Kardeşim",
+      "faction": "Dram",
+      "title": "1973 • Tarık Akan & Halit Akçatepe",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/c/cb/Canim_kardesim.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "id": "yc-8",
+      "name": "Muhsin Bey",
+      "faction": "Dram",
+      "title": "1987 • Şener Şen",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/5/5d/Muhsin_Bey_film_afi%C5%9Fi.jpg/330px-Muhsin_Bey_film_afi%C5%9Fi.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-9",
+      "name": "Züğürt Ağa",
+      "faction": "Komedi & Dram",
+      "title": "1985 • Nesli Çölgeçen",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/7/73/Z%C3%BC%C4%9F%C3%BCrt_A%C4%9Fa_film.jpg/330px-Z%C3%BC%C4%9F%C3%BCrt_A%C4%9Fa_film.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-10",
+      "name": "Eşkıya",
+      "faction": "Dram & Suç",
+      "title": "1996 • Baran",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/f/f5/Eskiya_film.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "id": "yc-11",
+      "name": "Sakar Şakir",
+      "faction": "Komedi",
+      "title": "1977 • Kemal Sunal",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/e/e2/Sakar%C5%9Fakir.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "id": "yc-12",
+      "name": "Yüz Numaralı Adam",
+      "faction": "Komedi",
+      "title": "1978 • Kemal Sunal",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/c/cb/100_numarali_adam.jpg/330px-100_numarali_adam.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-13",
+      "name": "Köyden İndim Şehire",
+      "faction": "Komedi",
+      "title": "1974 • Altın Avcıları",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/f/fe/K%C3%B6yden_%C4%B0ndim_%C5%9Eehire_posteri.jpg/330px-K%C3%B6yden_%C4%B0ndim_%C5%9Eehire_posteri.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-14",
+      "name": "Salako",
+      "faction": "Komedi",
+      "title": "1974 • Atıf Yılmaz",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/8/84/Salako.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "id": "yc-15",
+      "name": "Banker Bilo",
+      "faction": "Komedi",
+      "title": "1980 • İlyas Salman & Şener Şen",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/3/37/Banker_Bilo_Filmi.jpg/330px-Banker_Bilo_Filmi.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-16",
+      "name": "Çiçek Abbas",
+      "faction": "Komedi & Dram",
+      "title": "1982 • Minibüsçü",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/5/5a/%C3%87i%C3%A7ek_Abbas_%28film%29.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "id": "yc-17",
+      "name": "Davaro",
+      "faction": "Komedi",
+      "title": "1981 • Memo",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/4/45/Davaro_afi%C5%9Fi.jpg/330px-Davaro_afi%C5%9Fi.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-18",
+      "name": "Tokatçı",
+      "faction": "Komedi",
+      "title": "1983 • Natuk Baytan",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/f/f7/Tokat%C3%A7%C4%B1.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+      "id": "yc-19",
+      "name": "Korkusuz Korkak",
+      "faction": "Komedi",
+      "title": "1979 • Bombacı Mülayim",
+      "image": "https://thumb.wikimedia.org/wikipedia/tr/thumb/1/1e/Korkusuz-korkak.jpg/330px-Korkusuz-korkak.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yc-20",
+      "name": "Turist Ömer",
+      "faction": "Komedi",
+      "title": "1964 • Sadri Alışık",
+      "image": "https://upload.wikimedia.org/wikipedia/tr/e/e0/Turist_%C3%96mer%2C_1964.jpg?utm_source=tr.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    }
+  ]
+};
