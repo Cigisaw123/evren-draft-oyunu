@@ -124,7 +124,7 @@ export const dcUniverse = {
       "faction": "Kötüler",
       "title": "Suç Prensi",
       "icon": "🃏",
-      "image": "https://static.wikia.nocookie.net/marvel_dc/images/4/42/The_Joker_80th_Anniversary_100-Page_Super_Spectacular_Vol_1_1_Textless.jpg/revision/latest/scale-to-width-down/247?cb=20200610235518"
+      "image": "https://static.wikia.nocookie.net/batman/images/f/f9/Heath_Ledger_as_the_Joker.JPG/revision/latest/scale-to-width-down/340?cb=20211006123111"
     },
     {
       "id": "dc-16",
@@ -140,7 +140,7 @@ export const dcUniverse = {
       "faction": "Kötüler",
       "title": "LexCorp Kurucusu",
       "icon": "🧠",
-      "image": "https://static.wikia.nocookie.net/marvel_dc/images/2/2a/Action_Comics_Vol_1_1104_Textless_Variant.jpg/revision/latest/scale-to-width-down/263?cb=20261114172119"
+      "image": "https://static.wikia.nocookie.net/smallville/images/0/04/1021Smallville2746.jpg/revision/latest/scale-to-width-down/500?cb=20170210035625"
     },
     {
       "id": "dc-18",
@@ -204,7 +204,7 @@ export const dcUniverse = {
       "faction": "Kötüler",
       "title": "Şeytan’ın Başı",
       "icon": "🗡️",
-      "image": "https://static.wikia.nocookie.net/marvel_dc/images/3/3f/Batman_One_Bad_Day_Ra%27s_al_Ghul_Textless_Bolland_Variant.png/revision/latest/scale-to-width-down/260?cb=20230323212140"
+      "image": "https://static.wikia.nocookie.net/batman/images/b/b3/Ra%27s_al_Ghul_%28Liam_Neeson%29.jpg/revision/latest/scale-to-width-down/362?cb=20120118235704"
     },
     {
       "id": "dc-26",
