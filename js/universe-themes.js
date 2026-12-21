@@ -175,6 +175,67 @@ const VECTOR_LOGOS = {
       <path d="M16 42l4-18 8 7 4-13 4 13 8-7 4 18H16z" fill="#eab308" stroke="#fef08a" stroke-width="1.5" stroke-linejoin="round"/>
       <rect x="16" y="45" width="32" height="4" rx="2" fill="#fde047"/>
     </svg>`,
+  'yabanci-diziler': `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="#1b102e" stroke="#8b5cf6" stroke-width="2"/>
+      <rect x="15" y="21" width="34" height="24" rx="4" fill="#4c1d95" stroke="#c4b5fd" stroke-width="2"/>
+      <path d="M27 28l11 5-11 5V28z" fill="#f8fafc"/>
+      <path d="M24 14l8 7 8-7" stroke="#a78bfa" stroke-width="2" stroke-linecap="round"/>
+    </svg>`,
+  'turk-dizileri': `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="#2e0a0d" stroke="#ef4444" stroke-width="2"/>
+      <rect x="15" y="21" width="34" height="24" rx="4" fill="#991b1b" stroke="#fca5a5" stroke-width="2"/>
+      <path d="M27 28l11 5-11 5V28z" fill="#f8fafc"/>
+      <path d="M24 14l8 7 8-7" stroke="#f87171" stroke-width="2" stroke-linecap="round"/>
+    </svg>`,
+  'cizgi-filmler': `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="#092936" stroke="#06b6d4" stroke-width="2"/>
+      <circle cx="32" cy="32" r="15" fill="#22d3ee" stroke="#ecfeff" stroke-width="2"/>
+      <circle cx="27" cy="29" r="2.2" fill="#0f172a"/>
+      <circle cx="37" cy="29" r="2.2" fill="#0f172a"/>
+      <path d="M26 36c2.5 3 9.5 3 12 0" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>`,
+  formula1: `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="#2b090b" stroke="#dc2626" stroke-width="2"/>
+      <path d="M14 40h28l8-8H24l-10 8z" fill="#ef4444"/>
+      <path d="M22 28h18l6-6H28l-6 6z" fill="#f8fafc"/>
+      <circle cx="20" cy="43" r="4" fill="#cbd5e1"/>
+      <circle cx="44" cy="43" r="4" fill="#cbd5e1"/>
+    </svg>`,
+  'bilim-insanlari': `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="#0b1e3b" stroke="#3b82f6" stroke-width="2"/>
+      <ellipse cx="32" cy="32" rx="18" ry="7" transform="rotate(30 32 32)" stroke="#60a5fa" stroke-width="2"/>
+      <ellipse cx="32" cy="32" rx="18" ry="7" transform="rotate(-30 32 32)" stroke="#93c5fd" stroke-width="2"/>
+      <ellipse cx="32" cy="32" rx="18" ry="7" transform="rotate(90 32 32)" stroke="#38bdf8" stroke-width="2"/>
+      <circle cx="32" cy="32" r="3.5" fill="#facc15"/>
+    </svg>`,
+  ulkeler: `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="#072b20" stroke="#10b981" stroke-width="2"/>
+      <circle cx="32" cy="32" r="17" fill="#047857" stroke="#6ee7b7" stroke-width="2"/>
+      <ellipse cx="32" cy="32" rx="8" ry="17" stroke="#6ee7b7" stroke-width="1.5"/>
+      <path d="M15 32h34M18 23h28M18 41h28" stroke="#6ee7b7" stroke-width="1.5"/>
+    </svg>`,
+  'evcil-hayvanlar': `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="#2e1d06" stroke="#f59e0b" stroke-width="2"/>
+      <circle cx="32" cy="36" r="8" fill="#fbbf24"/>
+      <circle cx="22" cy="25" r="3.5" fill="#fbbf24"/>
+      <circle cx="28" cy="21" r="3.5" fill="#fbbf24"/>
+      <circle cx="36" cy="21" r="3.5" fill="#fbbf24"/>
+      <circle cx="42" cy="25" r="3.5" fill="#fbbf24"/>
+    </svg>`,
+  komedyenler: `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="#2b2106" stroke="#eab308" stroke-width="2"/>
+      <circle cx="32" cy="32" r="17" fill="#facc15"/>
+      <path d="M23 27l4 3-4 2M41 27l-4 3 4 2" stroke="#0f172a" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M23 36c2 6 16 6 18 0H23z" fill="#0f172a"/>
+    </svg>`,
 };
 
 export function getUniverseLogoSvg(universeId) {
@@ -188,19 +249,22 @@ export function getUniverseBackgroundUrl(universeId) {
   if (['tatlilar', 'icecekler', 'kahvaltiliklar', 'meyve-sebze'].includes(universeId)) {
     return 'assets/backgrounds/yemekler.jpg';
   }
-  if (['hollywood', 'yesilcam', 'sanatcilar'].includes(universeId)) {
+  if (['hollywood', 'yesilcam', 'sanatcilar', 'yabanci-diziler', 'turk-dizileri', 'komedyenler'].includes(universeId)) {
     return 'assets/backgrounds/harry-potter.jpg';
   }
-  if (['yerli-sarkilar', 'yabanci-sarkilar', 'sarkicilar', 'oyunlar'].includes(universeId)) {
+  if (['yerli-sarkilar', 'yabanci-sarkilar', 'sarkicilar', 'oyunlar', 'cizgi-filmler'].includes(universeId)) {
     return 'assets/backgrounds/anime.jpg';
   }
   if (['nba', 'super-lig'].includes(universeId)) {
     return 'assets/backgrounds/futbol.jpg';
   }
-  if (universeId === 'tatil-yerleri') {
+  if (universeId === 'formula1') {
+    return 'assets/backgrounds/arabalar.jpg';
+  }
+  if (['tatil-yerleri', 'ulkeler', 'evcil-hayvanlar'].includes(universeId)) {
     return 'assets/backgrounds/hayvanlar.jpg';
   }
-  if (universeId === 'tarihi-liderler') {
+  if (['tarihi-liderler', 'bilim-insanlari'].includes(universeId)) {
     return 'assets/backgrounds/mitoloji.jpg';
   }
   return `assets/backgrounds/${universeId}.jpg`;

@@ -26,6 +26,7 @@ const uiState = {
     player2Name: '2. Yarışmacı',
     teamSize: 5,
     startingBudget: 25,
+    selectedFactions: [],
     error: '',
   },
   usedIdsByUniverse: {},
@@ -347,6 +348,7 @@ function renderHome() {
   document.querySelectorAll('[data-pick-universe]').forEach((card) => {
     card.addEventListener('click', () => {
       uiState.setup.universeId = card.dataset.pickUniverse;
+      uiState.setup.selectedFactions = [];
       const u = getUniverseById(uiState.setup.universeId);
       const rem = u.characters.length - getUsedIds(u.id).length;
       const maxTeam = Math.max(1, Math.floor(rem / 2));
@@ -441,8 +443,31 @@ function renderGallery() {
 function renderSetup() {
   const selectedUniverse = getUniverseById(uiState.setup.universeId);
   const usedIds = getUsedIds(selectedUniverse.id);
-  const remainingDeck = selectedUniverse.characters.length - usedIds.length;
+  const usedSet = new Set(usedIds);
+  const unusedChars = selectedUniverse.characters.filter((c) => !usedSet.has(c.id));
+
+  // Count available cards per faction/sub-category
+  const factionCounts = new Map();
+  unusedChars.forEach((c) => {
+    const f = c.faction || 'Diğer';
+    factionCounts.set(f, (factionCounts.get(f) || 0) + 1);
+  });
+  const factions = [...factionCounts.entries()];
+
+  // Clean up selectedFactions if any no longer exist
+  const validFactions = uiState.setup.selectedFactions.filter((f) => factionCounts.has(f));
+  uiState.setup.selectedFactions = validFactions;
+
+  const activePoolCount =
+    validFactions.length === 0
+      ? unusedChars.length
+      : unusedChars.filter((c) => validFactions.includes(c.faction)).length;
+
+  const remainingDeck = activePoolCount;
   const maxTeamSize = Math.max(1, Math.floor(remainingDeck / 2));
+  if (uiState.setup.teamSize > maxTeamSize) {
+    uiState.setup.teamSize = Math.min(5, maxTeamSize);
+  }
 
   appEl.innerHTML = `
     <div class="setup-shell">
@@ -477,6 +502,28 @@ function renderSetup() {
               ).join('')}
             </select>
           </div>
+
+          ${
+            factions.length > 1
+              ? `<div class="field">
+                  <label>Tür / Alt Kategori Filtresi <span class="hint">(İsteğe bağlı — boş bırakırsan tümü gelir)</span></label>
+                  <div class="chip-row">
+                    <button type="button" class="chip ${validFactions.length === 0 ? 'active' : ''}" data-faction-all="1">
+                      Tümü (${unusedChars.length})
+                    </button>
+                    ${factions
+                      .map(
+                        ([f, count]) => `
+                      <button type="button" class="chip ${validFactions.includes(f) ? 'active' : ''}" data-faction="${escapeHtml(f)}">
+                        ${escapeHtml(f)} (${count})
+                      </button>
+                    `
+                      )
+                      .join('')}
+                  </div>
+                </div>`
+              : ''
+          }
 
           <div class="two-col">
             <div class="field">
@@ -552,7 +599,29 @@ function renderSetup() {
 
   universeSelect.addEventListener('change', (e) => {
     uiState.setup.universeId = e.target.value;
+    uiState.setup.selectedFactions = [];
     renderSetup();
+  });
+
+  const allFactionBtn = document.querySelector('[data-faction-all]');
+  if (allFactionBtn) {
+    allFactionBtn.addEventListener('click', () => {
+      uiState.setup.selectedFactions = [];
+      uiState.setup.error = '';
+      renderSetup();
+    });
+  }
+
+  document.querySelectorAll('[data-faction]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const f = btn.dataset.faction;
+      const cur = new Set(uiState.setup.selectedFactions);
+      if (cur.has(f)) cur.delete(f);
+      else cur.add(f);
+      uiState.setup.selectedFactions = [...cur];
+      uiState.setup.error = '';
+      renderSetup();
+    });
   });
 
   p1Input.addEventListener('input', (e) => {
@@ -603,6 +672,7 @@ function renderSetup() {
         player2Name: uiState.setup.player2Name,
         teamSize: uiState.setup.teamSize,
         startingBudget: uiState.setup.startingBudget,
+        includedFactions: uiState.setup.selectedFactions,
       });
     } catch (err) {
       uiState.setup.error = err.message;
@@ -895,6 +965,7 @@ function renderFinishedScreen(state) {
       player2Name: state.players[2].name,
       teamSize: state.config.teamSize,
       startingBudget: state.config.startingBudget,
+      includedFactions: state.config.includedFactions || [],
       resetDeck: false,
     });
   });
@@ -906,6 +977,7 @@ function renderFinishedScreen(state) {
       player2Name: state.players[2].name,
       teamSize: state.config.teamSize,
       startingBudget: state.config.startingBudget,
+      includedFactions: state.config.includedFactions || [],
       resetDeck: true,
     });
   });

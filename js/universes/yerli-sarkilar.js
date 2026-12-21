@@ -1,7 +1,7 @@
 export const yerliSarkilarUniverse = {
   "id": "yerli-sarkilar",
   "name": "Yerli Şarkılar",
-  "subtitle": "Türkçe Pop, Rock, Arabesk & Rap",
+  "subtitle": "Pop, Rock, Rap, Arabesk, TSM & THM",
   "category": "Müzik & Sanat",
   "icon": "🎵",
   "accentColor": "#ef4444",
@@ -184,7 +184,7 @@ export const yerliSarkilarUniverse = {
     {
       "id": "ys-26",
       "name": "Neşet Ertaş — Gönül Dağı",
-      "faction": "Türkü",
+      "faction": "THM",
       "title": "Bozkırın Tezenesi",
       "image": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/dc/14/79/dc1479f8-8f36-d8fb-f55b-f97f92ee990e/0194491266578.png/600x600bb.jpg"
     },
@@ -285,6 +285,174 @@ export const yerliSarkilarUniverse = {
       "faction": "Pop",
       "title": "2023 • Hit",
       "image": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/60/6b/1c/606b1c08-bf60-cb66-0693-6c903ab3b741/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-41",
+      "name": "Zeki Müren — Şimdi Uzaklardasın",
+      "faction": "TSM",
+      "title": "Türk Sanat Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/96/99/18/9699187e-eb3b-1366-6e30-733534c9ea44/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-42",
+      "name": "Zeki Müren — Elbet Bir Gün Buluşacağız",
+      "faction": "TSM",
+      "title": "Türk Sanat Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music2/v4/06/fc/c8/06fcc83a-286e-1c42-f43c-1880bffc31af/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-43",
+      "name": "Müzeyyen Senar — Benzemez Kimse Sana",
+      "faction": "TSM",
+      "title": "Cumhuriyetin Divası",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/90/34/35/903435a7-2dc8-30c4-ce5c-4b005d090876/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-44",
+      "name": "Müzeyyen Senar — Dalgalandım da Duruldum",
+      "faction": "TSM",
+      "title": "Türk Sanat Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/90/34/35/903435a7-2dc8-30c4-ce5c-4b005d090876/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-45",
+      "name": "Bülent Ersoy — Geceler",
+      "faction": "TSM",
+      "title": "Diva • TSM",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/e7/11/ef/e711ef09-a3d5-effa-6489-0c645e69106d/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-46",
+      "name": "Bülent Ersoy — Bir Ben Bir Allah Biliyor",
+      "faction": "TSM",
+      "title": "Türk Sanat Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e2/bd/08/e2bd0898-6dae-8e39-d188-bc5b5b3b45a2/0.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-47",
+      "name": "Emel Sayın — Mavi Boncuk",
+      "faction": "TSM",
+      "title": "Yeşilçam & TSM",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music/v4/2f/d1/65/2fd16519-8356-6e60-ea1b-22ffbba98ae7/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-48",
+      "name": "Muazzez Abacı — Vurgun",
+      "faction": "TSM",
+      "title": "Türk Sanat Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/bb/69/4f/bb694f75-952f-c885-0c79-7a81a85ac906/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-49",
+      "name": "Sibel Can — Padişah",
+      "faction": "TSM",
+      "title": "TSM & Fantezi",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/f2/e7/24/f2e72450-8059-40b0-8e1a-f40d87f092cd/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-50",
+      "name": "Nesrin Sipahi — Aşkın Kanunu",
+      "faction": "TSM",
+      "title": "Türk Sanat Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music123/v4/e2/26/57/e226572e-401d-0be6-6ce7-d0d88f80a8f9/195081796895.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-51",
+      "name": "Neşet Ertaş — Neredesin Sen",
+      "faction": "THM",
+      "title": "Bozkırın Tezenesi",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music4/v4/c0/46/7a/c0467a7b-18fa-485c-20c8-6dc3e3fa094a/886444080453.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-52",
+      "name": "Neşet Ertaş — Zahidem",
+      "faction": "THM",
+      "title": "Türk Halk Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music127/v4/28/8b/13/288b13c3-2e56-6e77-cb78-bc242f591406/888831131847.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-53",
+      "name": "Aşık Veysel — Uzun İnce Bir Yoldayım",
+      "faction": "THM",
+      "title": "Halk Ozanı",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music117/v4/04/8b/e6/048be6b0-1a3f-6969-5942-733cbd4a3f44/886788522671.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-54",
+      "name": "Musa Eroğlu — Mihriban",
+      "faction": "THM",
+      "title": "Sarı Saçlım Mavi Gözlüm",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/89/8e/3f/898e3ff9-41d0-bf8a-0866-fdfebef3ccdb/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-55",
+      "name": "Selda Bağcan — İnce İnce Bir Kar Yağar",
+      "faction": "THM",
+      "title": "Anadolu Halk Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/d8/49/04/d84904a6-09cd-1399-5996-a61547e7e01a/0.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-56",
+      "name": "Kazım Koyuncu — İşte Gidiyorum",
+      "faction": "THM",
+      "title": "Karadeniz Türküsü",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/41/32/fa/4132faa2-e206-35ea-7bd5-9c2b89a005e4/888002138163.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-57",
+      "name": "Volkan Konak — Cerrahpaşa",
+      "faction": "THM",
+      "title": "Kuzeyin Oğlu",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music118/v4/4d/0f/27/4d0f270e-ea7a-fb11-cea3-c35e433e36f3/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-58",
+      "name": "Erkan Oğur — Zeynebim",
+      "faction": "THM",
+      "title": "Anadolu Efsanesi",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music127/v4/c2/c8/97/c2c89705-e29e-7453-537d-191d9c47d68d/888831096740.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-59",
+      "name": "Kıvırcık Ali — Isırgan Otu",
+      "faction": "THM",
+      "title": "Türk Halk Müziği",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/c7/fd/e2/c7fde2fb-46c6-e279-65da-36f56e12a3dd/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-60",
+      "name": "Şehinşah — Yak Yak Yak",
+      "faction": "Rap",
+      "title": "Türkçe Rap",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/91/56/3b/91563b26-3452-737c-17aa-aa09b69fef08/cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-61",
+      "name": "Norm Ender — Mekanın Sahibi",
+      "faction": "Rap",
+      "title": "Türkçe Rap",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/44/05/27/44052779-1574-4a19-066d-8de41a3d7ca9/5059033695184_cover.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-62",
+      "name": "Gazapizm — Heyecanı Yok",
+      "faction": "Rap",
+      "title": "Türkçe Rap",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/53/1a/10/531a1095-1d4f-843d-f581-55eb25a32195/195081104027.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-63",
+      "name": "Lvbel C5 — Baba",
+      "faction": "Rap",
+      "title": "Yeni Nesil Rap",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/98/97/ad/9897ad39-a348-45b5-2a9e-fc6c25c64f4c/23UMGIM62423.rgb.jpg/600x600bb.jpg"
+    },
+    {
+      "id": "ys-64",
+      "name": "Motive — Ölümsüz",
+      "faction": "Rap",
+      "title": "Türkçe Rap",
+      "image": "https://is1-ssl.mzstatic.com/image/thumb/Music114/v4/42/b5/7e/42b57e49-5f05-62cc-abeb-adbe7a2bb7fc/cover.jpg/600x600bb.jpg"
     }
   ]
 };

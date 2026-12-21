@@ -18,13 +18,19 @@ export function createDraftState({
   teamSize,
   startingBudget,
   excludedIds = [],
+  includedFactions = [],
 }) {
   const excludedSet = new Set(excludedIds);
-  const availableCharacters = universe.characters.filter((c) => !excludedSet.has(c.id));
+  const factionSet = new Set(includedFactions);
+  const availableCharacters = universe.characters.filter(
+    (c) =>
+      !excludedSet.has(c.id) &&
+      (factionSet.size === 0 || factionSet.has(c.faction))
+  );
   const poolSize = teamSize * 2;
   if (availableCharacters.length < poolSize) {
     throw new Error(
-      `Kalan destede ${availableCharacters.length} kart var, ${poolSize} kart gerekiyor.`
+      `Seçili destede ${availableCharacters.length} kart var, ${poolSize} kart gerekiyor.`
     );
   }
   if (startingBudget < 1) {
@@ -42,6 +48,7 @@ export function createDraftState({
       startingBudget,
       firstPlayer,
       availableDeckCount: availableCharacters.length,
+      includedFactions: [...factionSet],
     },
     players: {
       1: {

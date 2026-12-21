@@ -24,6 +24,14 @@ import { futbolUniverse } from './futbol.js';
 import { superLigUniverse } from './super-lig.js';
 import { mitolojiUniverse } from './mitoloji.js';
 import { tarihiLiderlerUniverse } from './tarihi-liderler.js';
+import { yabanciDizilerUniverse } from './yabanci-diziler.js';
+import { turkDizileriUniverse } from './turk-dizileri.js';
+import { cizgiFilmlerUniverse } from './cizgi-filmler.js';
+import { formula1Universe } from './formula1.js';
+import { bilimInsanlariUniverse } from './bilim-insanlari.js';
+import { ulkelerUniverse } from './ulkeler.js';
+import { evcilHayvanlarUniverse } from './evcil-hayvanlar.js';
+import { komedyenlerUniverse } from './komedyenler.js';
 
 export const UNIVERSES = [
   harryPotterUniverse,
@@ -52,6 +60,14 @@ export const UNIVERSES = [
   superLigUniverse,
   mitolojiUniverse,
   tarihiLiderlerUniverse,
+  yabanciDizilerUniverse,
+  turkDizileriUniverse,
+  cizgiFilmlerUniverse,
+  formula1Universe,
+  bilimInsanlariUniverse,
+  ulkelerUniverse,
+  evcilHayvanlarUniverse,
+  komedyenlerUniverse,
 ];
 
 export function getUniverseById(id) {
