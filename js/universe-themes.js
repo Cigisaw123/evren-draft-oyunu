@@ -30,6 +30,44 @@ const VECTOR_LOGOS = {
         </linearGradient>
       </defs>
     </svg>`,
+  tatlilar: `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="url(#ttBg)" stroke="#ec4899" stroke-width="2"/>
+      <path d="M18 42h28v-8c0-3-2.5-5-6-5H24c-3.5 0-6 2-6 5v8z" fill="#f472b6" stroke="#fbcfe8" stroke-width="1.5"/>
+      <path d="M22 29c0-5 4.5-9 10-9s10 4 10 9" fill="#fdf2f8"/>
+      <circle cx="32" cy="17" r="3.5" fill="#ef4444"/>
+      <path d="M15 44.5h34" stroke="#f9a8d4" stroke-width="2.5" stroke-linecap="round"/>
+      <defs>
+        <radialGradient id="ttBg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(32 24) rotate(90) scale(36)">
+          <stop stop-color="#5c163a"/><stop offset="1" stop-color="#1a0611"/>
+        </radialGradient>
+      </defs>
+    </svg>`,
+  icecekler: `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="url(#icBg)" stroke="#38bdf8" stroke-width="2"/>
+      <path d="M22 22h20l-3 24H25l-3-24z" fill="rgba(56,189,248,0.28)" stroke="#7dd3fc" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M23.5 30h17l-1.8 14h-13.4l-1.8-14z" fill="#0284c7" opacity="0.85"/>
+      <path d="M36 14l-3 14" stroke="#fde047" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="42" cy="21" r="4" fill="#facc15" opacity="0.9"/>
+      <defs>
+        <radialGradient id="icBg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(32 24) rotate(90) scale(36)">
+          <stop stop-color="#0c3b54"/><stop offset="1" stop-color="#04121c"/>
+        </radialGradient>
+      </defs>
+    </svg>`,
+  kahvaltiliklar: `
+    <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="32" cy="32" r="29" fill="url(#kvBg)" stroke="#f59e0b" stroke-width="2"/>
+      <circle cx="32" cy="34" r="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+      <circle cx="32" cy="34" r="7" fill="#f59e0b"/>
+      <circle cx="30" cy="32" r="2" fill="#fef3c7" opacity="0.8"/>
+      <defs>
+        <radialGradient id="kvBg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(32 24) rotate(90) scale(36)">
+          <stop stop-color="#543609"/><stop offset="1" stop-color="#170e02"/>
+        </radialGradient>
+      </defs>
+    </svg>`,
   arabalar: `
     <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
       <circle cx="32" cy="32" r="29" fill="url(#arBg)" stroke="#22d3ee" stroke-width="2"/>
@@ -67,5 +105,8 @@ export function getUniverseLogoSvg(universeId) {
 }
 
 export function getUniverseBackgroundUrl(universeId) {
+  if (universeId === 'tatlilar' || universeId === 'icecekler' || universeId === 'kahvaltiliklar') {
+    return 'assets/backgrounds/yemekler.jpg';
+  }
   return `assets/backgrounds/${universeId}.jpg`;
 }
