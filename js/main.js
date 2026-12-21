@@ -1,0 +1,1026 @@
+import { UNIVERSES, getUniverseById } from './universes/index.js';
+import {
+  createDraftState,
+  getCurrentCharacter,
+  getEmptySlots,
+  getMaxBid,
+  passOrLock,
+  placeBid,
+  shuffleArray,
+} from './engine.js';
+import { buildFallbackSvgDataUrl, getCharacterImageSrc, getFactionColor } from './avatar.js';
+import { getUniverseBackgroundUrl, getUniverseLogoSvg } from './universe-themes.js';
+
+const appEl = document.getElementById('app');
+
+const uiState = {
+  screen: 'home', // 'home' | 'gallery' | 'setup' | 'drawing' | 'draft'
+  homeFilter: 'Tümü',
+  gallery: {
+    universeId: UNIVERSES[0].id,
+    search: '',
+  },
+  setup: {
+    universeId: UNIVERSES[0].id,
+    player1Name: '1. Yarışmacı',
+    player2Name: '2. Yarışmacı',
+    teamSize: 5,
+    startingBudget: 25,
+    error: '',
+  },
+  usedIdsByUniverse: {},
+  draft: null,
+  drawTimers: [],
+};
+
+function getUsedIds(universeId) {
+  return uiState.usedIdsByUniverse[universeId] || [];
+}
+
+function addUsedIds(universeId, ids) {
+  const existing = new Set(getUsedIds(universeId));
+  ids.forEach((id) => existing.add(id));
+  uiState.usedIdsByUniverse[universeId] = [...existing];
+}
+
+function resetUsedIds(universeId) {
+  uiState.usedIdsByUniverse[universeId] = [];
+}
+
+function clearDrawTimers() {
+  uiState.drawTimers.forEach((id) => clearTimeout(id));
+  uiState.drawTimers = [];
+  document.querySelectorAll('.flying-card').forEach((el) => el.remove());
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderPortraitImg(character, className = 'char-img') {
+  const src = getCharacterImageSrc(character);
+  const fallback = buildFallbackSvgDataUrl(character);
+  return `<img class="${className}" src="${escapeHtml(src)}" alt="${escapeHtml(character.name)}" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${escapeHtml(fallback)}';" />`;
+}
+
+function startDraftWithAnimation(config) {
+  clearDrawTimers();
+  const excludedIds = config.resetDeck ? [] : getUsedIds(config.universe.id);
+  if (config.resetDeck) {
+    resetUsedIds(config.universe.id);
+  }
+  uiState.draft = createDraftState({ ...config, excludedIds });
+  uiState.draft.recordedToDeck = false;
+  uiState.screen = 'drawing';
+  renderDrawAnimation();
+}
+
+function createRealisticCardInner(numLabel = '') {
+  return `
+    <div class="rc-outer">
+      <div class="rc-inner">
+        <span class="rc-corner tl">✦</span>
+        <span class="rc-corner tr">✦</span>
+        <div class="rc-emblem">
+          <div class="rc-ring"></div>
+          <span class="rc-star">✦</span>
+        </div>
+        ${numLabel ? `<span class="rc-num">${numLabel}</span>` : ''}
+        <span class="rc-corner bl">✦</span>
+        <span class="rc-corner br">✦</span>
+      </div>
+    </div>
+  `;
+}
+
+function animateCardDrop(deckCard, basketSlotEl, stepIndex) {
+  if (!deckCard || !basketSlotEl) return;
+  const from = deckCard.getBoundingClientRect();
+  const to = basketSlotEl.getBoundingClientRect();
+
+  const flyer = document.createElement('div');
+  flyer.className = 'flying-realistic-card';
+  flyer.innerHTML = createRealisticCardInner();
+  flyer.style.left = `${from.left}px`;
+  flyer.style.top = `${from.top}px`;
+  flyer.style.width = `${Math.max(from.width, 46)}px`;
+  flyer.style.height = `${Math.max(from.height, 66)}px`;
+  document.body.appendChild(flyer);
+
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const tilt = ((stepIndex % 2 === 0 ? 1 : -1) * (6 + (stepIndex % 5) * 2)).toFixed(1);
+
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      flyer.style.transform = `translate(${dx}px, ${dy}px) rotate(${tilt}deg) scale(1.18)`;
+    });
+  });
+
+  const cleanup = setTimeout(() => {
+    flyer.remove();
+    basketSlotEl.classList.add('dropped');
+    const basketWrap = document.getElementById('real-basket-wrap');
+    if (basketWrap) {
+      basketWrap.classList.remove('basket-bump');
+      void basketWrap.offsetWidth;
+      basketWrap.classList.add('basket-bump');
+    }
+  }, 520);
+  uiState.drawTimers.push(cleanup);
+}
+
+function renderDrawAnimation() {
+  const state = uiState.draft;
+  const totalDeck = state.config.availableDeckCount;
+  const usedCount = state.universe.characters.length - totalDeck;
+  const poolSize = state.matchPool.length;
+  const pickedDeckIndices = shuffleArray(
+    Array.from({ length: totalDeck }, (_, i) => i)
+  ).slice(0, poolSize);
+
+  const starterName = state.players[state.config.firstPlayer].name;
+
+  appEl.innerHTML = `
+    <div class="draw-shell">
+      <div class="draw-card">
+        <div class="draw-header">
+          <div>
+            <span class="eyebrow">${escapeHtml(state.universe.name)} • Gizli Havuz Çekilişi</span>
+            <h2>${totalDeck} Karttan ${poolSize} Tanesi Sepete Düşüyor</h2>
+            <p>${usedCount > 0 ? `Önceki turlardan ${usedCount} kart kenara ayrıldı. ` : ''}Seçilen karakterler gizli tutulur; sıra gelene kadar kimse bilmez.</p>
+          </div>
+          <button id="skip-draw-btn" class="btn-secondary">Animasyonu Atla →</button>
+        </div>
+
+        <div class="deck-grid realistic-deck" id="deck-grid">
+          ${Array.from({ length: totalDeck }, (_, i) => `
+            <div class="mini-realistic-card" data-deck-idx="${i}">
+              ${createRealisticCardInner()}
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="real-basket-stage">
+          <div class="real-basket-wrap" id="real-basket-wrap">
+            <!-- Basket Back Rim -->
+            <svg class="basket-back-svg" viewBox="0 0 420 90" preserveAspectRatio="none" aria-hidden="true">
+              <ellipse cx="210" cy="46" rx="196" ry="34" fill="#3a2310" stroke="#7c4d25" stroke-width="5"/>
+              <ellipse cx="210" cy="48" rx="180" ry="26" fill="#1e1107"/>
+            </svg>
+
+            <!-- Cards landing inside the basket -->
+            <div class="basket-cards-pile" id="basket-slots">
+              ${Array.from({ length: poolSize }, (_, i) => {
+                const fanAngle = ((i - (poolSize - 1) / 2) * 3.2).toFixed(1);
+                return `
+                  <div class="basket-realistic-card" data-basket-idx="${i}" style="--fan-deg: ${fanAngle}deg;">
+                    ${createRealisticCardInner(`#${i + 1}`)}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Basket Front Woven Body (overlaps bottom of cards) -->
+            <svg class="basket-front-svg" viewBox="0 0 420 150" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="wickerGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#a86b34"/>
+                  <stop offset="55%" stop-color="#7c4a1e"/>
+                  <stop offset="100%" stop-color="#4e2c0f"/>
+                </linearGradient>
+                <pattern id="weavePat" width="28" height="20" patternUnits="userSpaceOnUse">
+                  <rect width="28" height="20" fill="none"/>
+                  <rect x="2" y="2" width="11" height="7" rx="3" fill="#c38448" fill-opacity="0.35"/>
+                  <rect x="15" y="11" width="11" height="7" rx="3" fill="#c38448" fill-opacity="0.35"/>
+                  <rect x="15" y="2" width="11" height="7" rx="3" fill="#3a1e08" fill-opacity="0.4"/>
+                  <rect x="2" y="11" width="11" height="7" rx="3" fill="#3a1e08" fill-opacity="0.4"/>
+                </pattern>
+              </defs>
+              <path d="M 14 18 Q 210 56 406 18 L 368 122 Q 210 148 52 122 Z" fill="url(#wickerGrad)" stroke="#d19a5a" stroke-width="3"/>
+              <path d="M 14 18 Q 210 56 406 18 L 368 122 Q 210 148 52 122 Z" fill="url(#weavePat)"/>
+              <path d="M 10 16 Q 210 58 410 16" fill="none" stroke="#dfa969" stroke-width="10" stroke-linecap="round"/>
+              <path d="M 10 16 Q 210 58 410 16" fill="none" stroke="#6b3d16" stroke-width="2" stroke-dasharray="10 8"/>
+            </svg>
+
+            <div class="basket-badge-pill">
+              <span>Sepet:</span>
+              <strong id="basket-count">0 / ${poolSize}</strong>
+            </div>
+          </div>
+
+          <div class="draw-footer" id="draw-footer">
+            <span class="draw-status-text">Kartlar yukarıdan sepete düşüyor...</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  const finishDraw = () => {
+    clearDrawTimers();
+    uiState.screen = 'draft';
+    render();
+  };
+
+  document.getElementById('skip-draw-btn').addEventListener('click', finishDraw);
+
+  const stepDelay = Math.max(140, Math.min(230, Math.floor(2500 / poolSize)));
+
+  pickedDeckIndices.forEach((deckIdx, step) => {
+    const t = setTimeout(() => {
+      const deckCard = document.querySelector(`[data-deck-idx="${deckIdx}"]`);
+      const basketCard = document.querySelector(`[data-basket-idx="${step}"]`);
+      const countEl = document.getElementById('basket-count');
+
+      if (deckCard) deckCard.classList.add('picked');
+      animateCardDrop(deckCard, basketCard, step);
+
+      const countTimer = setTimeout(() => {
+        if (countEl) countEl.textContent = `${step + 1} / ${poolSize}`;
+      }, 480);
+      uiState.drawTimers.push(countTimer);
+
+      if (step === poolSize - 1) {
+        const doneTimer = setTimeout(() => {
+          const footer = document.getElementById('draw-footer');
+          if (footer) {
+            footer.innerHTML = `
+              <span class="draw-coin">Yazı-Tura: İlk açılışı <strong>${escapeHtml(starterName)}</strong> yapacak!</span>
+              <button id="enter-draft-btn" class="btn-primary">Açık Arttırmaya Başla</button>
+            `;
+            document.getElementById('enter-draft-btn').addEventListener('click', finishDraw);
+          }
+          const autoTimer = setTimeout(finishDraw, 1400);
+          uiState.drawTimers.push(autoTimer);
+        }, 560);
+        uiState.drawTimers.push(doneTimer);
+      }
+    }, 280 + step * stepDelay);
+
+    uiState.drawTimers.push(t);
+  });
+}
+
+function renderHome() {
+  const categories = ['Tümü', ...new Set(UNIVERSES.map((u) => u.category))];
+  const filtered =
+    uiState.homeFilter === 'Tümü'
+      ? UNIVERSES
+      : UNIVERSES.filter((u) => u.category === uiState.homeFilter);
+
+  appEl.innerHTML = `
+    <div class="home-shell">
+      <header class="home-hero">
+        <span class="eyebrow">2 Oyunculu Açık Arttırma Draft</span>
+        <h1>Bir Evren veya Kategori Seç</h1>
+        <p>Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.</p>
+
+        <div class="filter-row">
+          ${categories
+            .map(
+              (cat) => `
+            <button type="button" class="chip ${uiState.homeFilter === cat ? 'active' : ''}" data-filter="${escapeHtml(cat)}">
+              ${escapeHtml(cat)}
+            </button>
+          `
+            )
+            .join('')}
+        </div>
+      </header>
+
+      <div class="universe-grid">
+        ${filtered
+          .map((u) => {
+            const usedCount = getUsedIds(u.id).length;
+            const remaining = u.characters.length - usedCount;
+            return `
+            <button type="button" class="universe-card" data-universe="${u.id}" data-pick-universe="${u.id}" style="--card-accent: ${u.accentColor}">
+              <div class="uc-banner" style="background-image: linear-gradient(to bottom, rgba(11,14,20,0.22), rgba(19,24,34,0.96)), url('${getUniverseBackgroundUrl(u.id)}');">
+                <div class="uc-logo">${getUniverseLogoSvg(u.id)}</div>
+                <span class="uc-count">${u.characters.length} Kart</span>
+              </div>
+              <div class="uc-body">
+                <h3>${escapeHtml(u.name)}</h3>
+                <p>${escapeHtml(u.subtitle)}</p>
+              </div>
+              <div class="uc-footer">
+                <span class="uc-cat">${escapeHtml(u.category)}</span>
+                <div class="uc-actions">
+                  <span class="uc-gallery-link" data-view-gallery="${u.id}" role="button" tabindex="0">Kartları Gör</span>
+                  ${
+                    usedCount > 0
+                      ? `<span class="uc-rem">Kalan: ${remaining}/${u.characters.length}</span>`
+                      : `<span class="uc-cta">Oyna →</span>`
+                  }
+                </div>
+              </div>
+            </button>
+          `;
+          })
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  document.querySelectorAll('[data-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.homeFilter = btn.dataset.filter;
+      renderHome();
+    });
+  });
+
+  document.querySelectorAll('[data-view-gallery]').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      uiState.gallery.universeId = btn.dataset.viewGallery;
+      uiState.gallery.search = '';
+      uiState.screen = 'gallery';
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-pick-universe]').forEach((card) => {
+    card.addEventListener('click', () => {
+      uiState.setup.universeId = card.dataset.pickUniverse;
+      const u = getUniverseById(uiState.setup.universeId);
+      const rem = u.characters.length - getUsedIds(u.id).length;
+      const maxTeam = Math.max(1, Math.floor(rem / 2));
+      if (uiState.setup.teamSize > maxTeam) {
+        uiState.setup.teamSize = Math.min(5, maxTeam);
+      }
+      uiState.setup.error = '';
+      uiState.screen = 'setup';
+      render();
+    });
+  });
+}
+
+function renderGallery() {
+  const universe = getUniverseById(uiState.gallery.universeId);
+  const query = uiState.gallery.search.trim().toLowerCase();
+  const filtered = query
+    ? universe.characters.filter(
+        (c) =>
+          c.name.toLowerCase().includes(query) ||
+          (c.faction || '').toLowerCase().includes(query) ||
+          (c.title || '').toLowerCase().includes(query)
+      )
+    : universe.characters;
+
+  appEl.innerHTML = `
+    <div class="gallery-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="gallery-back-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-logo-sm">${getUniverseLogoSvg(universe.id)}</span>
+          <span class="universe-pill">${escapeHtml(universe.name)}</span>
+          <span class="topbar-title">${filtered.length} / ${universe.characters.length} Kart</span>
+        </div>
+        <div class="topbar-actions">
+          <input
+            id="gallery-search"
+            class="gallery-search"
+            type="search"
+            value="${escapeHtml(uiState.gallery.search)}"
+            placeholder="Karakter veya grup ara..."
+          />
+          <button type="button" id="gallery-start-setup" class="btn-primary">Bu Evrenle Draft Kur →</button>
+        </div>
+      </header>
+
+      <div class="gallery-grid">
+        ${filtered
+          .map(
+            (c, idx) => `
+          <div class="gallery-card">
+            <div class="gallery-img-wrap" style="--faction-color: ${getFactionColor(c.faction)}">
+              <span class="gallery-idx">#${idx + 1}</span>
+              ${renderPortraitImg(c, 'gallery-img')}
+            </div>
+            <div class="gallery-card-body">
+              <span class="gallery-faction" style="color: ${getFactionColor(c.faction)}">${escapeHtml(c.faction)}</span>
+              <h4>${escapeHtml(c.name)}</h4>
+              <p>${escapeHtml(c.title || '')}</p>
+            </div>
+          </div>
+        `
+          )
+          .join('')}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('gallery-back-home').addEventListener('click', () => {
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('gallery-start-setup').addEventListener('click', () => {
+    uiState.setup.universeId = universe.id;
+    uiState.screen = 'setup';
+    render();
+  });
+
+  const searchInput = document.getElementById('gallery-search');
+  searchInput.addEventListener('input', (e) => {
+    uiState.gallery.search = e.target.value;
+    renderGallery();
+    const el = document.getElementById('gallery-search');
+    if (el) {
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    }
+  });
+}
+
+function renderSetup() {
+  const selectedUniverse = getUniverseById(uiState.setup.universeId);
+  const usedIds = getUsedIds(selectedUniverse.id);
+  const remainingDeck = selectedUniverse.characters.length - usedIds.length;
+  const maxTeamSize = Math.max(1, Math.floor(remainingDeck / 2));
+
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <div class="setup-card">
+        <div class="setup-header">
+          <div class="setup-nav">
+            <button type="button" id="back-home-btn" class="btn-secondary btn-xs">← Ana Sayfa</button>
+            <div class="setup-universe-badge">
+              <span class="universe-logo-sm">${getUniverseLogoSvg(selectedUniverse.id)}</span>
+              <span class="eyebrow" style="margin:0">${escapeHtml(selectedUniverse.name)}</span>
+            </div>
+            <button type="button" id="setup-view-gallery" class="btn-secondary btn-xs">Kartları Gör (${selectedUniverse.characters.length})</button>
+          </div>
+          <h1>Draft Kurulumu</h1>
+          <p>${remainingDeck} karakterlik mevcut desteden rastgele <strong>${uiState.setup.teamSize * 2} karakter</strong> gizlice seçilir. Sırayla tek tek çıkan karakterler için açık arttırma yapın.</p>
+          ${
+            usedIds.length > 0
+              ? `<div class="deck-status-bar">
+                  <span>Kenara ayrılan: <strong>${usedIds.length}</strong> kart • Kalan deste: <strong>${remainingDeck} / ${selectedUniverse.characters.length}</strong></span>
+                  <button type="button" id="reset-deck-setup-btn" class="btn-secondary btn-xs">Desteyi Sıfırla</button>
+                </div>`
+              : ''
+          }
+        </div>
+
+        <form id="setup-form" class="setup-form">
+          <div class="field">
+            <label for="universe-select">Evren</label>
+            <select id="universe-select">
+              ${UNIVERSES.map(
+                (u) => `<option value="${u.id}" ${u.id === uiState.setup.universeId ? 'selected' : ''}>${escapeHtml(u.name)} (${u.characters.length} karakterlik havuz)</option>`
+              ).join('')}
+            </select>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="p1-name">1. Yarışmacı İsmi</label>
+              <input id="p1-name" type="text" maxlength="24" value="${escapeHtml(uiState.setup.player1Name)}" placeholder="1. Yarışmacı" />
+            </div>
+            <div class="field">
+              <label for="p2-name">2. Yarışmacı İsmi</label>
+              <input id="p2-name" type="text" maxlength="24" value="${escapeHtml(uiState.setup.player2Name)}" placeholder="2. Yarışmacı" />
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="team-size">Kadro Sayısı (Kişi Başı)</label>
+              <div class="chip-row">
+                ${[5, 6, 7, 8].map(
+                  (n) => `<button type="button" class="chip ${uiState.setup.teamSize === n ? 'active' : ''}" data-team-size="${n}">${n}'li</button>`
+                ).join('')}
+                <input id="team-size" class="compact-num" type="number" min="1" max="${maxTeamSize}" value="${uiState.setup.teamSize}" />
+              </div>
+              <small class="hint">Sepete ${uiState.setup.teamSize * 2} gizli kart düşecek (maks. ${maxTeamSize}'li).</small>
+            </div>
+
+            <div class="field">
+              <label for="starting-budget">Başlangıç Bütçesi ($)</label>
+              <div class="chip-row">
+                ${[20, 25, 30, 40].map(
+                  (b) => `<button type="button" class="chip ${uiState.setup.startingBudget === b ? 'active' : ''}" data-budget="${b}">$${b}</button>`
+                ).join('')}
+                <input id="starting-budget" class="compact-num" type="number" min="1" max="999" value="${uiState.setup.startingBudget}" />
+              </div>
+              <small class="hint">Bütçe biterse kalan slotlar $0 ile (rakip yönlendirmesiyle) dolar.</small>
+            </div>
+          </div>
+
+          ${uiState.setup.error ? `<div class="error-banner">${escapeHtml(uiState.setup.error)}</div>` : ''}
+
+          <button type="submit" class="btn-primary btn-large">
+            Draftı Başlat (İlk Başlayan Rastgele)
+          </button>
+        </form>
+      </div>
+    </div>
+  `;
+
+  const universeSelect = document.getElementById('universe-select');
+  const p1Input = document.getElementById('p1-name');
+  const p2Input = document.getElementById('p2-name');
+  const teamSizeInput = document.getElementById('team-size');
+  const budgetInput = document.getElementById('starting-budget');
+
+  document.getElementById('back-home-btn').addEventListener('click', () => {
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('setup-view-gallery').addEventListener('click', () => {
+    uiState.gallery.universeId = selectedUniverse.id;
+    uiState.gallery.search = '';
+    uiState.screen = 'gallery';
+    render();
+  });
+
+  const resetDeckSetupBtn = document.getElementById('reset-deck-setup-btn');
+  if (resetDeckSetupBtn) {
+    resetDeckSetupBtn.addEventListener('click', () => {
+      resetUsedIds(selectedUniverse.id);
+      uiState.setup.error = '';
+      renderSetup();
+    });
+  }
+
+  universeSelect.addEventListener('change', (e) => {
+    uiState.setup.universeId = e.target.value;
+    renderSetup();
+  });
+
+  p1Input.addEventListener('input', (e) => {
+    uiState.setup.player1Name = e.target.value;
+  });
+
+  p2Input.addEventListener('input', (e) => {
+    uiState.setup.player2Name = e.target.value;
+  });
+
+  document.querySelectorAll('[data-team-size]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.setup.teamSize = Number(btn.dataset.teamSize);
+      uiState.setup.error = '';
+      renderSetup();
+    });
+  });
+
+  teamSizeInput.addEventListener('change', (e) => {
+    const val = Math.max(1, Math.min(maxTeamSize, parseInt(e.target.value, 10) || 5));
+    uiState.setup.teamSize = val;
+    uiState.setup.error = '';
+    renderSetup();
+  });
+
+  document.querySelectorAll('[data-budget]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.setup.startingBudget = Number(btn.dataset.budget);
+      uiState.setup.error = '';
+      renderSetup();
+    });
+  });
+
+  budgetInput.addEventListener('change', (e) => {
+    const val = Math.max(1, parseInt(e.target.value, 10) || 25);
+    uiState.setup.startingBudget = val;
+    uiState.setup.error = '';
+    renderSetup();
+  });
+
+  document.getElementById('setup-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    try {
+      const universe = getUniverseById(uiState.setup.universeId);
+      startDraftWithAnimation({
+        universe,
+        player1Name: uiState.setup.player1Name,
+        player2Name: uiState.setup.player2Name,
+        teamSize: uiState.setup.teamSize,
+        startingBudget: uiState.setup.startingBudget,
+      });
+    } catch (err) {
+      uiState.setup.error = err.message;
+      renderSetup();
+    }
+  });
+}
+
+function renderPlayerPanel(state, playerId) {
+  const player = state.players[playerId];
+  const { teamSize } = state.config;
+  const emptySlots = getEmptySlots(state, playerId);
+  const maxBid = getMaxBid(state, playerId);
+  const isTurn = state.auction && state.auction.activeBidder === playerId;
+  const isHighest = state.auction && state.auction.highestBidder === playerId;
+
+  const filledHtml = player.team
+    .map(
+      (entry, idx) => `
+      <div class="roster-item">
+        <span class="slot-num">${idx + 1}</span>
+        ${renderPortraitImg(entry.character, 'roster-avatar')}
+        <div class="roster-info">
+          <div class="roster-name">${escapeHtml(entry.character.name)}</div>
+          <div class="roster-faction" style="color: ${getFactionColor(entry.character.faction)}">${escapeHtml(entry.character.faction)}</div>
+        </div>
+        <span class="price-pill">$${entry.price}</span>
+      </div>
+    `
+    )
+    .join('');
+
+  const emptyHtml = Array.from({ length: emptySlots }, (_, i) => {
+    const slotNum = player.team.length + i + 1;
+    return `
+      <div class="roster-item empty">
+        <span class="slot-num">${slotNum}</span>
+        <span class="empty-label">Boş Slot</span>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <aside class="panel player-panel ${isTurn ? 'is-turn' : ''} ${isHighest ? 'is-highest' : ''}">
+      <div class="player-header">
+        <div>
+          <div class="player-tag">${playerId}. Yarışmacı</div>
+          <h2 class="player-name">${escapeHtml(player.name)}</h2>
+        </div>
+        ${isTurn ? '<span class="status-badge turn">SIRA SENDE</span>' : isHighest ? '<span class="status-badge lead">EN YÜKSEK</span>' : ''}
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <span class="stat-label">Kalan Bütçe</span>
+          <span class="stat-value ${player.budget === 0 ? 'budget-zero' : 'budget'}">$${player.budget}</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Kadro</span>
+          <span class="stat-value">${player.team.length} / ${teamSize}</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Maks. Teklif</span>
+          <span class="stat-value">$${maxBid}</span>
+        </div>
+      </div>
+
+      <div class="roster-list">
+        ${filledHtml}
+        ${emptyHtml}
+      </div>
+    </aside>
+  `;
+}
+
+function renderCenterPanel(state) {
+  const character = getCurrentCharacter(state);
+  const { auction } = state;
+  const activePlayer = state.players[auction.activeBidder];
+  const otherId = auction.activeBidder === 1 ? 2 : 1;
+  const otherPlayer = state.players[otherId];
+  const highestPlayer = auction.highestBidder ? state.players[auction.highestBidder] : null;
+  const maxBid = getMaxBid(state, auction.activeBidder);
+  const minBid = auction.highestBidder === null ? 1 : auction.currentBid + 1;
+  const canBid = maxBid >= minBid;
+
+  let statusText = '';
+  if (auction.onlyOneNeeds) {
+    const autoPrice = activePlayer.budget > 0 ? 1 : 0;
+    statusText = `Rakip kadrosunu doldurdu. <strong>${escapeHtml(activePlayer.name)}</strong> kalan karakteri $${autoPrice} ile alır.`;
+  } else if (auction.bothZeroBudget) {
+    statusText = `İki tarafın da bütçesi tükendi ($0). Sıra: <strong>${escapeHtml(activePlayer.name)}</strong>`;
+  } else if (auction.opponentZeroBudget) {
+    statusText = `<strong>${escapeHtml(otherPlayer.name)}</strong> bütçesi $0! <strong>${escapeHtml(activePlayer.name)}</strong> alabilir veya $0 ile rakibe yönlendirebilir.`;
+  } else if (auction.highestBidder === null) {
+    statusText = `Açılış bekleniyor — Sıra: <strong>${escapeHtml(activePlayer.name)}</strong>`;
+  } else {
+    statusText = `Mevcut Teklif: <strong class="bid-highlight">$${auction.currentBid}</strong> (${escapeHtml(highestPlayer.name)}) — Sıra: <strong>${escapeHtml(activePlayer.name)}</strong>`;
+  }
+
+  let quickButtonsHtml = '';
+  if (auction.onlyOneNeeds) {
+    const autoPrice = activePlayer.budget > 0 ? 1 : 0;
+    quickButtonsHtml = `
+      <button id="pass-lock-btn" class="btn-primary btn-large">$${autoPrice} ile Takıma Al</button>
+    `;
+  } else if (auction.bothZeroBudget) {
+    quickButtonsHtml = `
+      <button id="pass-lock-btn" class="btn-primary btn-large">$0 ile Takıma Yaz</button>
+    `;
+  } else if (auction.highestBidder === null) {
+    const amounts = [1, 2, 3, 5];
+    quickButtonsHtml = `
+      <div class="bid-buttons">
+        ${amounts
+          .map(
+            (amt) => `<button class="btn-bid ${amt === 1 ? 'btn-open' : ''}" data-bid="${amt}" ${amt > maxBid ? 'disabled' : ''}>${auction.opponentZeroBudget ? `$${amt} ile Al` : `$${amt} ile Aç`}</button>`
+          )
+          .join('')}
+      </div>
+    `;
+  } else {
+    const increments = [1, 2, 5];
+    quickButtonsHtml = `
+      <div class="bid-buttons">
+        ${increments
+          .map((inc) => {
+            const target = auction.currentBid + inc;
+            return `<button class="btn-bid" data-bid="${target}" ${target > maxBid ? 'disabled' : ''}>+$${inc} ($${target})</button>`;
+          })
+          .join('')}
+      </div>
+    `;
+  }
+
+  const showCustom = !auction.onlyOneNeeds && !auction.bothZeroBudget;
+  const showPassButton =
+    auction.highestBidder !== null || auction.opponentZeroBudget;
+
+  let passButtonLabel = '';
+  if (auction.highestBidder !== null) {
+    passButtonLabel = `İsteme — ${escapeHtml(highestPlayer.name)}'a $${auction.currentBid}'a Kilitle`;
+  } else if (auction.opponentZeroBudget) {
+    passButtonLabel = `$0 ile ${escapeHtml(otherPlayer.name)} Takımına Yönlendir`;
+  }
+
+  return `
+    <main class="panel center-panel">
+      <div class="round-pill">
+        Karakter ${state.currentIndex + 1} / ${state.matchPool.length}
+      </div>
+
+      <div class="character-stage">
+        <div class="character-frame" style="--faction-color: ${getFactionColor(character.faction)}">
+          ${renderPortraitImg(character, 'stage-img')}
+        </div>
+        <div class="character-meta">
+          <span class="faction-badge" style="border-color: ${getFactionColor(character.faction)}; color: ${getFactionColor(character.faction)}">
+            ${escapeHtml(character.faction)}
+          </span>
+          <h2 class="character-name">${escapeHtml(character.name)}</h2>
+          <p class="character-title">${escapeHtml(character.title || '')}</p>
+        </div>
+      </div>
+
+      <div class="auction-box">
+        <div class="auction-status">${statusText}</div>
+
+        ${quickButtonsHtml}
+
+        ${
+          showCustom
+            ? `
+          <form id="custom-bid-form" class="custom-bid-row">
+            <input
+              id="custom-bid-input"
+              type="number"
+              min="${minBid}"
+              max="${Math.max(minBid, maxBid)}"
+              value="${canBid ? minBid : ''}"
+              placeholder="Özel $"
+              ${!canBid ? 'disabled' : ''}
+            />
+            <button type="submit" class="btn-secondary" ${!canBid ? 'disabled' : ''}>
+              ${auction.highestBidder === null ? (auction.opponentZeroBudget ? 'Al' : 'Teklif Aç') : 'Arttır'}
+            </button>
+          </form>
+        `
+            : ''
+        }
+
+        ${
+          showPassButton
+            ? `
+          <button id="pass-lock-btn" class="btn-pass">
+            ${passButtonLabel}
+          </button>
+        `
+            : ''
+        }
+      </div>
+
+      <div class="log-box">
+        ${state.logs.slice(0, 3).map((line) => `<div class="log-line">${escapeHtml(line)}</div>`).join('')}
+      </div>
+    </main>
+  `;
+}
+
+function renderFinishedScreen(state) {
+  if (!state.recordedToDeck) {
+    addUsedIds(
+      state.universe.id,
+      state.matchPool.map((c) => c.id)
+    );
+    state.recordedToDeck = true;
+  }
+
+  const usedCount = getUsedIds(state.universe.id).length;
+  const remainingCount = state.universe.characters.length - usedCount;
+  const neededForNext = state.config.teamSize * 2;
+  const canContinueDeck = remainingCount >= neededForNext;
+
+  const renderSummaryCard = (player) => {
+    const spent = state.config.startingBudget - player.budget;
+    return `
+      <div class="summary-card">
+        <div class="summary-card-header">
+          <div>
+            <span class="player-tag">${player.id}. Yarışmacı</span>
+            <h2>${escapeHtml(player.name)}</h2>
+          </div>
+          <div class="summary-totals">
+            <span>Harcanan: <strong>$${spent}</strong></span>
+            <span>Kalan: <strong class="budget">$${player.budget}</strong></span>
+          </div>
+        </div>
+        <div class="summary-list">
+          ${player.team
+            .map(
+              (entry, idx) => `
+            <div class="roster-item">
+              <span class="slot-num">${idx + 1}</span>
+              ${renderPortraitImg(entry.character, 'roster-avatar')}
+              <div class="roster-info">
+                <div class="roster-name">${escapeHtml(entry.character.name)}</div>
+                <div class="roster-faction" style="color: ${getFactionColor(entry.character.faction)}">${escapeHtml(entry.character.faction)}</div>
+              </div>
+              <span class="price-pill">$${entry.price}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+      </div>
+    `;
+  };
+
+  appEl.innerHTML = `
+    <div class="draft-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="universe-pill">${escapeHtml(state.universe.name)}</span>
+          <span class="topbar-title">Draft Tamamlandı</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="continue-deck-btn" class="btn-primary" ${!canContinueDeck ? 'disabled' : ''}>
+            Aynı Desteden Devam Et (Kalan ${remainingCount} Kart)
+          </button>
+          <button id="replay-fresh-btn" class="btn-secondary">
+            Desteyi Sıfırla & Yeni Draft (${state.universe.characters.length} Kart)
+          </button>
+          <button id="back-setup-btn" class="btn-secondary">Kuruluma Dön</button>
+          <button id="go-home-btn" class="btn-secondary">Ana Sayfa</button>
+        </div>
+      </header>
+
+      <div class="summary-grid">
+        ${renderSummaryCard(state.players[1])}
+        ${renderSummaryCard(state.players[2])}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('continue-deck-btn').addEventListener('click', () => {
+    if (!canContinueDeck) return;
+    startDraftWithAnimation({
+      universe: state.universe,
+      player1Name: state.players[1].name,
+      player2Name: state.players[2].name,
+      teamSize: state.config.teamSize,
+      startingBudget: state.config.startingBudget,
+      resetDeck: false,
+    });
+  });
+
+  document.getElementById('replay-fresh-btn').addEventListener('click', () => {
+    startDraftWithAnimation({
+      universe: state.universe,
+      player1Name: state.players[1].name,
+      player2Name: state.players[2].name,
+      teamSize: state.config.teamSize,
+      startingBudget: state.config.startingBudget,
+      resetDeck: true,
+    });
+  });
+
+  document.getElementById('back-setup-btn').addEventListener('click', () => {
+    clearDrawTimers();
+    uiState.screen = 'setup';
+    render();
+  });
+
+  document.getElementById('go-home-btn').addEventListener('click', () => {
+    clearDrawTimers();
+    uiState.screen = 'home';
+    render();
+  });
+}
+
+function renderDraft() {
+  const state = uiState.draft;
+  if (state.phase === 'finished') {
+    renderFinishedScreen(state);
+    return;
+  }
+
+  appEl.innerHTML = `
+    <div class="draft-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="universe-logo-sm">${getUniverseLogoSvg(state.universe.id)}</span>
+          <span class="universe-pill">${escapeHtml(state.universe.name)}</span>
+          <span class="topbar-title">${state.config.teamSize}'li Takım • $${state.config.startingBudget} Bütçe</span>
+        </div>
+        <div class="topbar-actions">
+          <button id="restart-btn" class="btn-secondary">Kurulum</button>
+          <button id="draft-home-btn" class="btn-secondary">Ana Sayfa</button>
+        </div>
+      </header>
+
+      <div class="three-panel-grid">
+        ${renderPlayerPanel(state, 1)}
+        ${renderCenterPanel(state)}
+        ${renderPlayerPanel(state, 2)}
+      </div>
+    </div>
+  `;
+
+  document.getElementById('restart-btn').addEventListener('click', () => {
+    clearDrawTimers();
+    uiState.screen = 'setup';
+    render();
+  });
+
+  document.getElementById('draft-home-btn').addEventListener('click', () => {
+    clearDrawTimers();
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.querySelectorAll('[data-bid]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const amt = Number(btn.dataset.bid);
+      placeBid(state, state.auction.activeBidder, amt);
+      render();
+    });
+  });
+
+  const customForm = document.getElementById('custom-bid-form');
+  if (customForm) {
+    customForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('custom-bid-input');
+      const amt = parseInt(input.value, 10);
+      if (!Number.isNaN(amt)) {
+        placeBid(state, state.auction.activeBidder, amt);
+        render();
+      }
+    });
+  }
+
+  const passBtn = document.getElementById('pass-lock-btn');
+  if (passBtn) {
+    passBtn.addEventListener('click', () => {
+      passOrLock(state, state.auction.activeBidder);
+      render();
+    });
+  }
+}
+
+function setUniverseBackdrop(universeId) {
+  if (!universeId) {
+    delete document.body.dataset.universe;
+    document.body.style.removeProperty('--universe-bg');
+    return;
+  }
+  document.body.dataset.universe = universeId;
+  document.body.style.setProperty('--universe-bg', `url('${getUniverseBackgroundUrl(universeId)}')`);
+}
+
+function render() {
+  if (uiState.screen === 'home') {
+    setUniverseBackdrop(null);
+    renderHome();
+  } else if (uiState.screen === 'gallery') {
+    setUniverseBackdrop(uiState.gallery.universeId);
+    renderGallery();
+  } else if (uiState.screen === 'setup' || !uiState.draft) {
+    setUniverseBackdrop(uiState.setup.universeId);
+    renderSetup();
+  } else if (uiState.screen === 'drawing') {
+    setUniverseBackdrop(uiState.draft.universe.id);
+    renderDrawAnimation();
+  } else {
+    setUniverseBackdrop(uiState.draft.universe.id);
+    renderDraft();
+  }
+}
+
+render();
