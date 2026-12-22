@@ -1132,6 +1132,706 @@ export const hollywoodUniverse = {
       "faction": "Komedi & Animasyon",
       "title": "2023 • Margot Robbie, Ryan Gosling",
       "image": "https://m.media-amazon.com/images/M/MV5BYjI3NDU0ZGYtYjA2YS00Y2RlLTgwZDAtYTE2YTM5ZjE1M2JlXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-162",
+      "name": "The Lord of the Rings: The Fellowship of the Ring",
+      "faction": "Aksiyon & Macera",
+      "title": "2001 • Elijah Wood, Viggo Mortensen",
+      "image": "https://m.media-amazon.com/images/M/MV5BNzIxMDQ2YTctNDY4MC00ZTRhLTk4ODQtMTVlOWY4NTdiYmMwXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-163",
+      "name": "The Lord of the Rings: The Two Towers",
+      "faction": "Aksiyon & Macera",
+      "title": "2002 • Peter Jackson",
+      "image": "https://m.media-amazon.com/images/M/MV5BMGQxMDdiOWUtYjc1Ni00YzM1LWE2NjMtZTg3Y2JkMjEzMTJjXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-164",
+      "name": "The Lord of the Rings: The Return of the King",
+      "faction": "Aksiyon & Macera",
+      "title": "2003 • 11 Oscar Ödüllü",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTZkMjBjNWMtZGI5OC00MGU0LTk4ZTItODg2NWM3NTVmNWQ4XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-165",
+      "name": "Batman Begins",
+      "faction": "Aksiyon & Macera",
+      "title": "2005 • Christian Bale",
+      "image": "https://m.media-amazon.com/images/M/MV5BMzA2NDQzZDEtNDU5Ni00YTlkLTg2OWEtYmQwM2Y1YTBjMjFjXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-166",
+      "name": "The Dark Knight Rises",
+      "faction": "Aksiyon & Macera",
+      "title": "2012 • Christian Bale, Tom Hardy",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTk4ODQzNDY3Ml5BMl5BanBnXkFtZTcwODA0NTM4Nw@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-167",
+      "name": "Kill Bill: Vol. 2",
+      "faction": "Aksiyon & Macera",
+      "title": "2004 • Uma Thurman",
+      "image": "https://m.media-amazon.com/images/M/MV5BY2FiNzhiZTctNzU1Mi00NDkwLWExNDMtZTg0MjYyNzhkNWNkXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-168",
+      "name": "Once Upon a Time in the West",
+      "faction": "Aksiyon & Macera",
+      "title": "1968 • Sergio Leone",
+      "image": "https://m.media-amazon.com/images/M/MV5BZjYyNGY1MDEtN2I1MC00MGVhLTljZTYtODQ1NzQ0ODc2NzZlXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-169",
+      "name": "The Good, the Bad and the Ugly",
+      "faction": "Aksiyon & Macera",
+      "title": "1966 • Clint Eastwood",
+      "image": "https://m.media-amazon.com/images/M/MV5BMWM5ZjQxM2YtNDlmYi00ZDNhLWI4MWUtN2VkYjBlMTY1ZTkwXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-170",
+      "name": "For a Few Dollars More",
+      "faction": "Aksiyon & Macera",
+      "title": "1965 • Clint Eastwood",
+      "image": "https://m.media-amazon.com/images/M/MV5BNTRmOTcyYmYtMTIwNi00ZGYyLTk4YjYtZGJlZTgwZGY0NGQyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-171",
+      "name": "Unforgiven",
+      "faction": "Aksiyon & Macera",
+      "title": "1992 • Clint Eastwood",
+      "image": "https://m.media-amazon.com/images/M/MV5BNmZmMzM3YWMtZjg5Yi00M2MxLTg3ZGItNGU4YjQxNDAxM2Q4XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-172",
+      "name": "Apocalypse Now",
+      "faction": "Aksiyon & Macera",
+      "title": "1979 • Martin Sheen, Marlon Brando",
+      "image": "https://m.media-amazon.com/images/M/MV5BZDhiMTljYjYtODc1Yy00MmEwLTg2OTYtYmE1YTRmNDE4MmEwXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-173",
+      "name": "Full Metal Jacket",
+      "faction": "Aksiyon & Macera",
+      "title": "1987 • Stanley Kubrick",
+      "image": "https://m.media-amazon.com/images/M/MV5BYWUzNzZkNzUtNDdiYy00Nzk5LTgxMmItNTk0MjRjNjdjNDA0XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-174",
+      "name": "Platoon",
+      "faction": "Aksiyon & Macera",
+      "title": "1986 • Charlie Sheen, Willem Dafoe",
+      "image": "https://m.media-amazon.com/images/M/MV5BZjE4YjllODAtZGMxZS00Mjg2LThkOWUtZjNkMjQ5YThiNDU4XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-175",
+      "name": "Dunkirk",
+      "faction": "Aksiyon & Macera",
+      "title": "2017 • Christopher Nolan",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTE0Mjg4MTMwMDZeQTJeQWpwZ15BbWU4MDAwMDQ1ODAy._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-176",
+      "name": "Hacksaw Ridge",
+      "faction": "Aksiyon & Macera",
+      "title": "2016 • Andrew Garfield",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjQ1NjM3MTUxNV5BMl5BanBnXkFtZTgwMDc5MTY5OTE@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-177",
+      "name": "Iron Man",
+      "faction": "Aksiyon & Macera",
+      "title": "2008 • Robert Downey Jr.",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTczNTI2ODUwOF5BMl5BanBnXkFtZTcwMTU0NTIzMw@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-178",
+      "name": "Captain America: The Winter Soldier",
+      "faction": "Aksiyon & Macera",
+      "title": "2014 • Chris Evans",
+      "image": "https://m.media-amazon.com/images/M/MV5BNWY1NjFmNDItZDhmOC00NjI1LWE0ZDItMTM0MjBjZThiOTQ2XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-179",
+      "name": "Guardians of the Galaxy",
+      "faction": "Aksiyon & Macera",
+      "title": "2014 • Chris Pratt",
+      "image": "https://m.media-amazon.com/images/M/MV5BM2ZmNjQ2MzAtNDlhNi00MmQyLWJhZDMtNmJiMjFlOWY4MzcxXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-180",
+      "name": "Thor: Ragnarok",
+      "faction": "Aksiyon & Macera",
+      "title": "2017 • Chris Hemsworth",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjMyNDkzMzI1OF5BMl5BanBnXkFtZTgwODcxODg5MjI@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-181",
+      "name": "Top Gun",
+      "faction": "Aksiyon & Macera",
+      "title": "1986 • Tom Cruise",
+      "image": "https://m.media-amazon.com/images/M/MV5BZmVjNzQ3MjYtYTZiNC00Y2YzLWExZTEtMTM2ZDllNDI0MzgyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-182",
+      "name": "Star Wars: Episode VI - Return of the Jedi",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1983 • Mark Hamill, Harrison Ford",
+      "image": "https://m.media-amazon.com/images/M/MV5BNWEwOTI0MmUtMGNmNy00ODViLTlkZDQtZTg1YmQ3MDgyNTUzXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-183",
+      "name": "Star Wars: Episode III - Revenge of the Sith",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2005 • Ewan McGregor, Hayden Christensen",
+      "image": "https://m.media-amazon.com/images/M/MV5BNTc4MTc3NTQ5OF5BMl5BanBnXkFtZTcwOTg0NjI4NA@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-184",
+      "name": "Tenet",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2020 • John David Washington, Robert Pattinson",
+      "image": "https://m.media-amazon.com/images/M/MV5BNTIzNDIxMzktMzlkMi00MmUyLWFmMjQtZDgwMjBmOGJmNTI3XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-185",
+      "name": "Minority Report",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2002 • Tom Cruise",
+      "image": "https://m.media-amazon.com/images/M/MV5BYTdmNzM3YzItZTRkYS00MTY5LTg4ZmItNjFmNTk2N2Q2NmNlXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-186",
+      "name": "12 Monkeys",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1995 • Bruce Willis, Brad Pitt",
+      "image": "https://m.media-amazon.com/images/M/MV5BMDQwNDY0M2MtOGFmNy00ZjI5LTkzN2ItMzg5M2IwZTZjY2MyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-187",
+      "name": "Children of Men",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2006 • Clive Owen",
+      "image": "https://m.media-amazon.com/images/M/MV5BMDNkNmNiYzYtYWY0YS00NWEwLTgwMWUtYjM0M2E4Nzk3MzhmXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-188",
+      "name": "The Thing",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1982 • Kurt Russell",
+      "image": "https://m.media-amazon.com/images/M/MV5BYTA3NDU5MWEtNTk4Yy00ZDNkLThmZTQtMjU3ZGVhYzAyMzU4XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-189",
+      "name": "Donnie Darko",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2001 • Jake Gyllenhaal",
+      "image": "https://m.media-amazon.com/images/M/MV5BMWE3NTYzZmEtM2U5MS00MDZhLTk2ZTQtZTgzNjg0ZGQ5ZjM0XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-190",
+      "name": "The Butterfly Effect",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2004 • Ashton Kutcher",
+      "image": "https://m.media-amazon.com/images/M/MV5BZDk0ZDJiODEtNWM2ZC00OWYxLWExN2YtNTFlNjI4NTVmZmZmXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-191",
+      "name": "Gattaca",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1997 • Ethan Hawke, Uma Thurman",
+      "image": "https://m.media-amazon.com/images/M/MV5BZjQxNTc3YzQtZDA5ZC00MmM5LWE3NGYtMGE0Yjk3MDYwODVlXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-192",
+      "name": "V for Vendetta",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2005 • Hugo Weaving, Natalie Portman",
+      "image": "https://m.media-amazon.com/images/M/MV5BZDEwOTRjNjgtOGY0MC00NGYxLWFmYmQtNjc1ZjVhMTc0OWUxXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-193",
+      "name": "Watchmen",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2009 • Zack Snyder",
+      "image": "https://m.media-amazon.com/images/M/MV5BYmJiNTUwYWUtZDllNi00ODdjLWFmNTEtOTVlNmYxYTZhNzYzXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-194",
+      "name": "Mad Max 2",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1981 • Mel Gibson",
+      "image": "https://m.media-amazon.com/images/M/MV5BYTAyNzBiZWUtMGY4YS00YzkzLWJhNGUtNTU5OThlZjZhZTYyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-195",
+      "name": "RoboCop",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1987 • Peter Weller",
+      "image": "https://m.media-amazon.com/images/M/MV5BZWM1YzRhODktZDE1MC00NzBlLTk0NGMtOGNhZDQyMmJiZGFiXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-196",
+      "name": "Predator",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1987 • Arnold Schwarzenegger",
+      "image": "https://m.media-amazon.com/images/M/MV5BOWEzMDI0MTUtMjQ0Yy00MGRhLWI4YjAtZTgzZTM3NTYxZGJkXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-197",
+      "name": "Total Recall",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1990 • Arnold Schwarzenegger",
+      "image": "https://m.media-amazon.com/images/M/MV5BZjRlMzBkOGMtMTA1Ny00ZWI4LTkzMDItOGVkNWJkN2E4ZTkwXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-198",
+      "name": "Sunshine",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2007 • Cillian Murphy",
+      "image": "https://m.media-amazon.com/images/M/MV5BNmExYTA4MGYtNWUwNC00YTZhLWE0YzUtMjI0OGYyMmQ4YTVkXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-199",
+      "name": "Moon",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "2009 • Sam Rockwell",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTgzODgyNTQwOV5BMl5BanBnXkFtZTcwNzc0NTc0Mg@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-200",
+      "name": "Parasite",
+      "faction": "Dram",
+      "title": "2019 • Bong Joon-ho • Oscar",
+      "image": "https://m.media-amazon.com/images/M/MV5BYjk1Y2U4MjQtY2ZiNS00OWQyLWI3MmYtZWUwNmRjYWRiNWNhXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-201",
+      "name": "Life Is Beautiful",
+      "faction": "Dram",
+      "title": "1997 • Roberto Benigni",
+      "image": "https://m.media-amazon.com/images/M/MV5BZTBhOGYzZjQtYzE0Mi00MGIwLWE0MWYtNzMxNTM2OTFkM2NjXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-202",
+      "name": "City of God",
+      "faction": "Dram",
+      "title": "2002 • Fernando Meirelles",
+      "image": "https://m.media-amazon.com/images/M/MV5BYjY4NGI5OTUtY2ZlZS00Zjk4LTk5N2MtN2JmYWVjNGNmMGRlXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-203",
+      "name": "American History X",
+      "faction": "Dram",
+      "title": "1998 • Edward Norton",
+      "image": "https://m.media-amazon.com/images/M/MV5BMzhiOTQ0NDItOTg0Zi00OGVmLWE0OGEtMTI4NDM0NWMxZWU4XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-204",
+      "name": "Casablanca",
+      "faction": "Dram",
+      "title": "1942 • Humphrey Bogart, Ingrid Bergman",
+      "image": "https://m.media-amazon.com/images/M/MV5BNWEzN2U1YTYtYTQyMS00NTVkLWE2NGQtZWFlMmM0MDNjMmRiXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-205",
+      "name": "Citizen Kane",
+      "faction": "Dram",
+      "title": "1941 • Orson Welles",
+      "image": "https://m.media-amazon.com/images/M/MV5BYjk1ZDJlMmUtOWQ0Zi00MDM5LTk1OGYtODczNjFmMGYwZGVkXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-206",
+      "name": "Sunset Boulevard",
+      "faction": "Dram",
+      "title": "1950 • Billy Wilder",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTU0NTkyNzYwMF5BMl5BanBnXkFtZTgwMDU0NDk5MTI@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-207",
+      "name": "It’s a Wonderful Life",
+      "faction": "Dram",
+      "title": "1946 • James Stewart",
+      "image": "https://m.media-amazon.com/images/M/MV5BMDM4OWFhYjEtNTE5Yy00NjcyLTg5N2UtZDQwNDZlYjlmNDU5XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-208",
+      "name": "The Intouchables",
+      "faction": "Dram",
+      "title": "2011 • Omar Sy, François Cluzet",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTYxNDA3MDQwNl5BMl5BanBnXkFtZTcwNTU4Mzc1Nw@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-209",
+      "name": "Cinema Paradiso",
+      "faction": "Dram",
+      "title": "1988 • Giuseppe Tornatore",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTljNzc4YWEtYTZlMS00ODMyLWIwMTAtNWQxY2VkMDEwYTk5XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-210",
+      "name": "Gran Torino",
+      "faction": "Dram",
+      "title": "2008 • Clint Eastwood",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTc5NTk2OTU1Nl5BMl5BanBnXkFtZTcwMDc3NjAwMg@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-211",
+      "name": "Raging Bull",
+      "faction": "Dram",
+      "title": "1980 • Robert De Niro",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjlkYmYyZWQtNTZkOS00ZjA0LWEwNWUtNzE2ZGNiYjg0MjA2XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-212",
+      "name": "There Will Be Blood",
+      "faction": "Dram",
+      "title": "2007 • Daniel Day-Lewis",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjAxODQ4MDU5NV5BMl5BanBnXkFtZTcwMDU4MjU1MQ@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-213",
+      "name": "The Deer Hunter",
+      "faction": "Dram",
+      "title": "1978 • Robert De Niro, Christopher Walken",
+      "image": "https://m.media-amazon.com/images/M/MV5BZGI4YmVhMzMtMWExMS00MGZiLTg2MmItM2I2MWZjODAyM2U5XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-214",
+      "name": "Amadeus",
+      "faction": "Dram",
+      "title": "1984 • F. Murray Abraham",
+      "image": "https://m.media-amazon.com/images/M/MV5BMzc2MjM0NTMtOGY4NC00NzY1LWE2ODUtZjMzY2RhNGNkZDAyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-215",
+      "name": "A Few Good Men",
+      "faction": "Dram",
+      "title": "1992 • Tom Cruise, Jack Nicholson",
+      "image": "https://m.media-amazon.com/images/M/MV5BOGVhMTUwYzEtZGQ1ZC00Nzg1LTk0OGUtMDk0NDM0ZmZlN2E0XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-216",
+      "name": "Philadelphia",
+      "faction": "Dram",
+      "title": "1993 • Tom Hanks, Denzel Washington",
+      "image": "https://m.media-amazon.com/images/M/MV5BYzEzZmMwMmMtNDgxYi00YTAwLWFkMjQtOGQzNmUxMGU1YWYwXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-217",
+      "name": "Apollo 13",
+      "faction": "Dram",
+      "title": "1995 • Tom Hanks",
+      "image": "https://m.media-amazon.com/images/M/MV5BMGZmNGY1OTAtNjFkYS00MjcyLWFlZjUtYzEyMDllZGZhMzM3XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-218",
+      "name": "The Big Short",
+      "faction": "Dram",
+      "title": "2015 • Christian Bale, Steve Carell",
+      "image": "https://m.media-amazon.com/images/M/MV5BZDZkNDQ3YjktYjBlZC00YTY1LTgxOGYtY2RhMWFhZmNkZGY3XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-219",
+      "name": "Moneyball",
+      "faction": "Dram",
+      "title": "2011 • Brad Pitt",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjAxOTU3Mzc1M15BMl5BanBnXkFtZTcwMzk1ODUzNg@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-220",
+      "name": "Once Upon a Time in Hollywood",
+      "faction": "Dram",
+      "title": "2019 • Leonardo DiCaprio, Brad Pitt",
+      "image": "https://m.media-amazon.com/images/M/MV5BMzMzNmViNjYtN2ViNi00NDM3LWFlMmItNDYyMGIzY2EzZjE2XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-221",
+      "name": "Birdman",
+      "faction": "Dram",
+      "title": "2014 • Michael Keaton",
+      "image": "https://m.media-amazon.com/images/M/MV5BODAzNDMxMzAxOV5BMl5BanBnXkFtZTgwMDMxMjA4MjE@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-222",
+      "name": "Into the Wild",
+      "faction": "Dram",
+      "title": "2007 • Emile Hirsch",
+      "image": "https://m.media-amazon.com/images/M/MV5BNTgwZTJhNWMtNzVjMy00YzQzLWI4MTAtYmJhOGQ5ZmQ3MDM0XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-223",
+      "name": "The Curious Case of Benjamin Button",
+      "faction": "Dram",
+      "title": "2008 • Brad Pitt",
+      "image": "https://m.media-amazon.com/images/M/MV5BYjIyNDExOWItM2Y4ZC00NmY3LWFlN2ItYTJlZDQ1NTJlZTUwXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-224",
+      "name": "Léon: The Professional",
+      "faction": "Suç & Gerilim",
+      "title": "1994 • Jean Reno, Natalie Portman",
+      "image": "https://m.media-amazon.com/images/M/MV5BNGRkYTNhOWQtYmI0Ni00MjZhLWJmMzAtMTA2Mjg4NGNiNDU0XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-225",
+      "name": "Oldboy",
+      "faction": "Suç & Gerilim",
+      "title": "2003 • Park Chan-wook",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTAwNzNjYWItZmI0Ni00ZTcyLWIwNWMtZjlmNGMxZTEyYTJmXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-226",
+      "name": "Vertigo",
+      "faction": "Suç & Gerilim",
+      "title": "1958 • Alfred Hitchcock",
+      "image": "https://m.media-amazon.com/images/M/MV5BNzEyZTUxMWItMGVhYy00Y2NlLTljYTMtYzBmMzI1YmUyMDBkXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-227",
+      "name": "Rear Window",
+      "faction": "Suç & Gerilim",
+      "title": "1954 • Alfred Hitchcock",
+      "image": "https://m.media-amazon.com/images/M/MV5BODZhOWI1ODgtMzdiOS00YjNkLTgwOGUtYmIyZDg5ZmQwMzQ1XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-228",
+      "name": "Dial M for Murder",
+      "faction": "Suç & Gerilim",
+      "title": "1954 • Alfred Hitchcock",
+      "image": "https://m.media-amazon.com/images/M/MV5BZmYzNDgzYjgtNmU3Ny00YzUxLWE3OWUtMjIxZmNkYTVhNDZmXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-229",
+      "name": "Collateral",
+      "faction": "Suç & Gerilim",
+      "title": "2004 • Tom Cruise, Jamie Foxx",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjE3NjM5OTMxMV5BMl5BanBnXkFtZTcwOTIzMTQyMw@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-230",
+      "name": "Training Day",
+      "faction": "Suç & Gerilim",
+      "title": "2001 • Denzel Washington, Ethan Hawke",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjRlNjUwOGYtNGQxZS00ZjhkLTg0NDgtYjcwNzZlNDU2YjBlXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-231",
+      "name": "American Gangster",
+      "faction": "Suç & Gerilim",
+      "title": "2007 • Denzel Washington, Russell Crowe",
+      "image": "https://m.media-amazon.com/images/M/MV5BZGExM2MwNjUtNThkNi00ZjBmLWJhZDgtN2ZmOWJiZWEwNGMxXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-232",
+      "name": "Donnie Brasco",
+      "faction": "Suç & Gerilim",
+      "title": "1997 • Johnny Depp, Al Pacino",
+      "image": "https://m.media-amazon.com/images/M/MV5BZWZkNDA2YTctZWJhZS00OTAzLThlODMtY2QyMzg1MTEwYjU2XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-233",
+      "name": "Carlito’s Way",
+      "faction": "Suç & Gerilim",
+      "title": "1993 • Al Pacino",
+      "image": "https://m.media-amazon.com/images/M/MV5BZjMxOTgzNzMtZmZlNC00YTMyLThhZDEtZjc2MTY4ZDgxNjcwXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-234",
+      "name": "Once Upon a Time in America",
+      "faction": "Suç & Gerilim",
+      "title": "1984 • Robert De Niro",
+      "image": "https://m.media-amazon.com/images/M/MV5BMDQ0ZTg2OGUtZjMyOC00M2M5LThkMmItZmM2MmUzMmIxMWJhXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-235",
+      "name": "The Hateful Eight",
+      "faction": "Suç & Gerilim",
+      "title": "2015 • Quentin Tarantino",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjA1MTc1NTg5NV5BMl5BanBnXkFtZTgwOTM2MDEzNzE@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-236",
+      "name": "Mystic River",
+      "faction": "Suç & Gerilim",
+      "title": "2003 • Sean Penn, Tim Robbins",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTIzNDUyMjA4MV5BMl5BanBnXkFtZTYwNDc4ODM3._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-237",
+      "name": "The Batman",
+      "faction": "Suç & Gerilim",
+      "title": "2022 • Robert Pattinson",
+      "image": "https://m.media-amazon.com/images/M/MV5BMmU5NGJlMzAtMGNmOC00YjJjLTgyMzUtNjAyYmE4Njg5YWMyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-238",
+      "name": "Fargo",
+      "faction": "Suç & Gerilim",
+      "title": "1996 • Coen Kardeşler",
+      "image": "https://m.media-amazon.com/images/M/MV5BNjg4MWE0MjEtODFhNy00MjA5LTg5ODktMzgwNWFmZTAwNjBlXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-239",
+      "name": "The Untouchables",
+      "faction": "Suç & Gerilim",
+      "title": "1987 • Kevin Costner, Sean Connery",
+      "image": "https://m.media-amazon.com/images/M/MV5BYjVlNTk3NGYtOWE0OC00MDI4LThlZWItZGMwMTdmYzcwM2Y5XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-240",
+      "name": "Memories of Murder",
+      "faction": "Suç & Gerilim",
+      "title": "2003 • Bong Joon-ho",
+      "image": "https://m.media-amazon.com/images/M/MV5BYmRjOWE5NmMtYTdkYS00ODFlLWJiMTMtYzE2NDZlZjlkZDQ0XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-241",
+      "name": "The Exorcist",
+      "faction": "Suç & Gerilim",
+      "title": "1973 • William Friedkin",
+      "image": "https://m.media-amazon.com/images/M/MV5BZjg3YjE4ZjAtYTdmYS00ZTBkLWE1ZjgtNzAzODUwNzRiYjlmXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-242",
+      "name": "Hereditary",
+      "faction": "Suç & Gerilim",
+      "title": "2018 • Toni Collette",
+      "image": "https://m.media-amazon.com/images/M/MV5BNTEyZGQwODctYWJjZi00NjFmLTg3YmEtMzlhNjljOGZhMWMyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-243",
+      "name": "Spirited Away",
+      "faction": "Komedi & Animasyon",
+      "title": "2001 • Hayao Miyazaki",
+      "image": "https://m.media-amazon.com/images/M/MV5BNTEyNmEwOWUtYzkyOC00ZTQ4LTllZmUtMjk0Y2YwOGUzYjRiXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-244",
+      "name": "Princess Mononoke",
+      "faction": "Komedi & Animasyon",
+      "title": "1997 • Hayao Miyazaki",
+      "image": "https://m.media-amazon.com/images/M/MV5BZTcyN2Y0MDYtMGI1NC00MWQ1LWFhZGMtN2U4NTcxZGYyNjljXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-245",
+      "name": "Howl’s Moving Castle",
+      "faction": "Komedi & Animasyon",
+      "title": "2004 • Hayao Miyazaki",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTY1OTg0MjE3MV5BMl5BanBnXkFtZTcwNTUxMTkyMQ@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-246",
+      "name": "Your Name.",
+      "faction": "Komedi & Animasyon",
+      "title": "2016 • Makoto Shinkai",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjI1ODZkYTgtYTY3Yy00ZTJkLWFkOTgtZDUyYWM4MzQwNjk0XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-247",
+      "name": "Soul",
+      "faction": "Komedi & Animasyon",
+      "title": "2020 • Pixar",
+      "image": "https://m.media-amazon.com/images/M/MV5BZTZkYjA5MDEtMjY1ZC00ODk5LThjOTUtZDYxODEzYWNjMTU2XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-248",
+      "name": "Toy Story 2",
+      "faction": "Komedi & Animasyon",
+      "title": "1999 • Pixar",
+      "image": "https://m.media-amazon.com/images/M/MV5BNzVmODlhMDEtY2YxZi00OTVjLTlkNTktN2Q2OTRlM2I4M2FhXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-249",
+      "name": "Zootopia",
+      "faction": "Komedi & Animasyon",
+      "title": "2016 • Disney",
+      "image": "https://m.media-amazon.com/images/M/MV5BOTMyMjEyNzIzMV5BMl5BanBnXkFtZTgwNzIyNjU0NzE@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-250",
+      "name": "Aladdin",
+      "faction": "Komedi & Animasyon",
+      "title": "1992 • Disney",
+      "image": "https://m.media-amazon.com/images/M/MV5BMmQwYWZjZGItYzc0OC00ZDllLTg3NjItOWIyOWYwMDljMjAyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-251",
+      "name": "Beauty and the Beast",
+      "faction": "Komedi & Animasyon",
+      "title": "1991 • Disney",
+      "image": "https://m.media-amazon.com/images/M/MV5BYTY3NDg2YzktYWFjZC00MTExLTlmZDctMGY3MWYzZTlkYTNiXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-252",
+      "name": "Dr. Strangelove",
+      "faction": "Komedi & Animasyon",
+      "title": "1964 • Stanley Kubrick",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjFjYzBlOTktMTI2OS00ZWVhLTgxMDUtNzAwODY2NmI3YTAzXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-253",
+      "name": "Monty Python and the Holy Grail",
+      "faction": "Komedi & Animasyon",
+      "title": "1975 • Monty Python",
+      "image": "https://m.media-amazon.com/images/M/MV5BYWY4YmUzZmUtMzQ0ZS00N2Y2LWJlODQtN2IwMDc1MWQwMmU3XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-254",
+      "name": "Life of Brian",
+      "faction": "Komedi & Animasyon",
+      "title": "1979 • Monty Python",
+      "image": "https://m.media-amazon.com/images/M/MV5BNDMzY2E4NjEtMTJiZC00Y2UzLWFiM2MtZWVhNTg5OGQxNjk1XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-255",
+      "name": "Back to the Future Part II",
+      "faction": "Komedi & Animasyon",
+      "title": "1989 • Michael J. Fox",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTNlOTRmOTEtMTAyMi00NjFiLTk3NDMtNWI0YzA3ZTZlYjZiXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-256",
+      "name": "Ghostbusters",
+      "faction": "Komedi & Animasyon",
+      "title": "1984 • Bill Murray",
+      "image": "https://m.media-amazon.com/images/M/MV5BYWE0YzYxNDUtMjk2ZC00NTEyLWE1MjktNzFkMjdjOWEwNTcyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-257",
+      "name": "Ferris Bueller’s Day Off",
+      "faction": "Komedi & Animasyon",
+      "title": "1986 • Matthew Broderick",
+      "image": "https://m.media-amazon.com/images/M/MV5BZWYwMjUxNjMtMzE0MC00NDM3LWIxMmQtYmEyNWVjNjdlZGZjXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-258",
+      "name": "The Hangover Part II",
+      "faction": "Komedi & Animasyon",
+      "title": "2011 • Bradley Cooper",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTM2MTM4MzY2OV5BMl5BanBnXkFtZTcwNjQ3NzI4NA@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-259",
+      "name": "Tropic Thunder",
+      "faction": "Komedi & Animasyon",
+      "title": "2008 • Ben Stiller, Robert Downey Jr.",
+      "image": "https://m.media-amazon.com/images/M/MV5BNDE5NjQzMDkzOF5BMl5BanBnXkFtZTcwODI3ODI3MQ@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-260",
+      "name": "Shaun of the Dead",
+      "faction": "Komedi & Animasyon",
+      "title": "2004 • Simon Pegg",
+      "image": "https://m.media-amazon.com/images/M/MV5BNzNjZGE4YTUtOWU3OC00Mzg2LThjNWItMzUwYzEwMDgxYmVjXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-261",
+      "name": "Hot Fuzz",
+      "faction": "Komedi & Animasyon",
+      "title": "2007 • Simon Pegg",
+      "image": "https://m.media-amazon.com/images/M/MV5BYjFkZTkzZTQtNjM1ZS00M2EyLWE3MTAtMmY5Yzk0NTc0NDc3XkEyXkFqcGc@._V1_UX450_.jpg"
     }
   ]
 };
