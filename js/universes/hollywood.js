@@ -1832,6 +1832,146 @@ export const hollywoodUniverse = {
       "faction": "Komedi & Animasyon",
       "title": "2007 • Simon Pegg",
       "image": "https://m.media-amazon.com/images/M/MV5BYjFkZTkzZTQtNjM1ZS00M2EyLWE3MTAtMmY5Yzk0NTc0NDc3XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-262",
+      "name": "Love Actually",
+      "faction": "Komedi & Animasyon",
+      "title": "2003 • Hugh Grant, Emma Thompson",
+      "image": "https://m.media-amazon.com/images/M/MV5BYWRlZjcwYTgtYWJkOS00MGYwLTk3Y2ItNmU4NTg5Nzg2YTQ2XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-263",
+      "name": "What Dreams May Come",
+      "faction": "Dram",
+      "title": "1998 • Robin Williams",
+      "image": "https://m.media-amazon.com/images/M/MV5BOWVmNzA5NDQtYTNiYy00YjI0LWJjMWItZjEyNmI5YjRlZTI5XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-264",
+      "name": "Jumanji",
+      "faction": "Aksiyon & Macera",
+      "title": "1995 • Robin Williams",
+      "image": "https://m.media-amazon.com/images/M/MV5BYTFkMjFmODgtYzRiZi00NmQwLTliZWMtMzRhMWQ5ZmY3ZDExXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-265",
+      "name": "Hook",
+      "faction": "Aksiyon & Macera",
+      "title": "1991 • Robin Williams, Dustin Hoffman",
+      "image": "https://m.media-amazon.com/images/M/MV5BOTU0ZTU3MGUtOTQwNi00N2QzLWFmMDUtZDgxMGJlNGI5NDllXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-266",
+      "name": "Patch Adams",
+      "faction": "Dram",
+      "title": "1998 • Robin Williams",
+      "image": "https://m.media-amazon.com/images/M/MV5BYjEwMTJhMDktZDFjZi00MzQ5LTg0NWMtMDlhNmNiYWRkMDk1XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-267",
+      "name": "Good Morning, Vietnam",
+      "faction": "Dram",
+      "title": "1987 • Robin Williams",
+      "image": "https://m.media-amazon.com/images/M/MV5BYThiZTU4N2UtYWU2Mi00ZGUyLWI2ZmEtM2U1ZmJmOGY1ZTc3XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-268",
+      "name": "Awakenings",
+      "faction": "Dram",
+      "title": "1990 • Robin Williams, Robert De Niro",
+      "image": "https://m.media-amazon.com/images/M/MV5BZDUzOGQ4YTctNTY1OS00M2UzLWFjNzYtMGNlN2E5NDA2MGVkXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-269",
+      "name": "The Fisher King",
+      "faction": "Dram",
+      "title": "1991 • Robin Williams, Jeff Bridges",
+      "image": "https://m.media-amazon.com/images/M/MV5BZTg2OGU4MmMtZThkZi00YjJjLTkwMjItMDMwYWE4NTA3NzRlXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-270",
+      "name": "Bicentennial Man",
+      "faction": "Bilim Kurgu & Fantastik",
+      "title": "1999 • Robin Williams",
+      "image": "https://m.media-amazon.com/images/M/MV5BMzM1MDVlZDItN2ZiZS00MWY2LTk3YzgtOGY4ZDRhNTEyNzA4XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-271",
+      "name": "Insomnia",
+      "faction": "Suç & Gerilim",
+      "title": "2002 • Al Pacino, Robin Williams",
+      "image": "https://m.media-amazon.com/images/M/MV5BOTE2NzQ0MzQtMDRmZi00ZWRiLWE4MDEtY2M1Mjc3OGY5N2JkXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-272",
+      "name": "One Hour Photo",
+      "faction": "Suç & Gerilim",
+      "title": "2002 • Robin Williams",
+      "image": "https://m.media-amazon.com/images/M/MV5BNzZhYTZmMjYtNTg0Yy00NDhiLWIwMmItOTU1YmZhYWFiNWEzXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-273",
+      "name": "Night at the Museum",
+      "faction": "Komedi & Animasyon",
+      "title": "2006 • Ben Stiller, Robin Williams",
+      "image": "https://m.media-amazon.com/images/M/MV5BNGMyYjYyZDAtNzRiZC00ZjRkLTkwYjktODkxODQzNTFiMTVmXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-274",
+      "name": "The Birdcage",
+      "faction": "Komedi & Animasyon",
+      "title": "1996 • Robin Williams, Nathan Lane",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTM2NjExODYyOF5BMl5BanBnXkFtZTcwNTc0NjgyNA@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-275",
+      "name": "The Pink Panther",
+      "faction": "Komedi & Animasyon",
+      "title": "2006 • Steve Martin, Jean Reno",
+      "image": "https://m.media-amazon.com/images/M/MV5BZTE2ODdmMTktNmEwMy00ZDZmLWJmNDAtYTEyN2FjYjcwM2M1XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-276",
+      "name": "The Pink Panther 2",
+      "faction": "Komedi & Animasyon",
+      "title": "2009 • Steve Martin, Jean Reno",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTIyOTI2ODY2MF5BMl5BanBnXkFtZTcwMzU2MTYxMg@@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-277",
+      "name": "The Brothers Grimsby",
+      "faction": "Komedi & Animasyon",
+      "title": "2016 • Sacha Baron Cohen, Mark Strong",
+      "image": "https://m.media-amazon.com/images/M/MV5BMjE0NTE3MjMwNV5BMl5BanBnXkFtZTgwMDc5NjQxODE@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-278",
+      "name": "Eurovision Song Contest: The Story of Fire Saga",
+      "faction": "Komedi & Animasyon",
+      "title": "2020 • Will Ferrell, Rachel McAdams",
+      "image": "https://m.media-amazon.com/images/M/MV5BMTFhODlhMGMtNTA4Yy00MjNhLWFiNjMtMTFkMjRkN2FmMjAyXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-279",
+      "name": "Big Fish",
+      "faction": "Dram",
+      "title": "2003 • Ewan McGregor, Tim Burton",
+      "image": "https://m.media-amazon.com/images/M/MV5BNTVlNjc4ZmItMDZjYy00YWZjLTg1OWEtOTNlZjJlN2FlMjEwXkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-280",
+      "name": "We’re the Millers",
+      "faction": "Komedi & Animasyon",
+      "title": "2013 • Jason Sudeikis, Jennifer Aniston",
+      "image": "https://m.media-amazon.com/images/M/MV5BNDQ0NWI1ZGEtY2NlMy00MWYyLTk4NGEtMTY5MmQ4YTcyY2E0XkEyXkFqcGc@._V1_UX450_.jpg"
+    },
+    {
+      "id": "hw-281",
+      "name": "A Beautiful Day in the Neighborhood",
+      "faction": "Dram",
+      "title": "2019 • Tom Hanks",
+      "image": "https://m.media-amazon.com/images/M/MV5BMzE5MjVhNDMtMDJhYi00NDJhLWFmZjQtNzc2MWFkYmIzYzU4XkEyXkFqcGc@._V1_UX450_.jpg"
     }
   ]
 };

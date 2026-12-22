@@ -10,6 +10,15 @@ import {
 } from './engine.js';
 import { buildFallbackSvgDataUrl, getCharacterImageSrc, getFactionColor } from './avatar.js';
 import { getUniverseBackgroundUrl, getUniverseLogoSvg } from './universe-themes.js';
+import {
+  addCustomCard,
+  deleteCard,
+  editCard,
+  getGalleryData,
+  getPlayableUniverse,
+  resetUniverseCustomizations,
+  toggleHideCard,
+} from './custom-store.js';
 
 const appEl = document.getElementById('app');
 
@@ -19,6 +28,8 @@ const uiState = {
   gallery: {
     universeId: UNIVERSES[0].id,
     search: '',
+    showAddForm: false,
+    editingCardId: null,
   },
   setup: {
     universeId: UNIVERSES[0].id,
@@ -297,13 +308,14 @@ function renderHome() {
       <div class="universe-grid">
         ${filtered
           .map((u) => {
+            const playable = getPlayableUniverse(u);
             const usedCount = getUsedIds(u.id).length;
-            const remaining = u.characters.length - usedCount;
+            const remaining = Math.max(0, playable.characters.length - usedCount);
             return `
             <button type="button" class="universe-card" data-universe="${u.id}" data-pick-universe="${u.id}" style="--card-accent: ${u.accentColor}">
               <div class="uc-banner" style="background-image: linear-gradient(to bottom, rgba(11,14,20,0.22), rgba(19,24,34,0.96)), url('${getUniverseBackgroundUrl(u.id)}');">
                 <div class="uc-logo">${getUniverseLogoSvg(u.id)}</div>
-                <span class="uc-count">${u.characters.length} Kart</span>
+                <span class="uc-count">${playable.characters.length} Kart</span>
               </div>
               <div class="uc-body">
                 <h3>${escapeHtml(u.name)}</h3>
@@ -315,7 +327,7 @@ function renderHome() {
                   <span class="uc-gallery-link" data-view-gallery="${u.id}" role="button" tabindex="0">Kartları Gör</span>
                   ${
                     usedCount > 0
-                      ? `<span class="uc-rem">Kalan: ${remaining}/${u.characters.length}</span>`
+                      ? `<span class="uc-rem">Kalan: ${remaining}/${playable.characters.length}</span>`
                       : `<span class="uc-cta">Oyna →</span>`
                   }
                 </div>
@@ -363,25 +375,30 @@ function renderHome() {
 }
 
 function renderGallery() {
-  const universe = getUniverseById(uiState.gallery.universeId);
+  const baseUniverse = getUniverseById(uiState.gallery.universeId);
+  const { characters: allChars, hiddenCount, hasChanges } = getGalleryData(baseUniverse);
   const query = uiState.gallery.search.trim().toLowerCase();
   const filtered = query
-    ? universe.characters.filter(
+    ? allChars.filter(
         (c) =>
           c.name.toLowerCase().includes(query) ||
           (c.faction || '').toLowerCase().includes(query) ||
           (c.title || '').toLowerCase().includes(query)
       )
-    : universe.characters;
+    : allChars;
+
+  const editingCard = uiState.gallery.editingCardId
+    ? allChars.find((c) => c.id === uiState.gallery.editingCardId)
+    : null;
 
   appEl.innerHTML = `
     <div class="gallery-shell">
       <header class="topbar">
         <div class="topbar-brand">
           <button type="button" id="gallery-back-home" class="btn-secondary">← Ana Sayfa</button>
-          <span class="universe-logo-sm">${getUniverseLogoSvg(universe.id)}</span>
-          <span class="universe-pill">${escapeHtml(universe.name)}</span>
-          <span class="topbar-title">${filtered.length} / ${universe.characters.length} Kart</span>
+          <span class="universe-logo-sm">${getUniverseLogoSvg(baseUniverse.id)}</span>
+          <span class="universe-pill">${escapeHtml(baseUniverse.name)}</span>
+          <span class="topbar-title">${filtered.length} / ${allChars.length} Kart${hiddenCount > 0 ? ` (${hiddenCount} gizli)` : ''}</span>
         </div>
         <div class="topbar-actions">
           <input
@@ -391,17 +408,64 @@ function renderGallery() {
             value="${escapeHtml(uiState.gallery.search)}"
             placeholder="Karakter veya grup ara..."
           />
+          <button type="button" id="toggle-add-card" class="btn-secondary">+ Yeni Kart Ekle</button>
+          ${hasChanges ? '<button type="button" id="reset-gallery-custom" class="btn-secondary">Değişiklikleri Sıfırla</button>' : ''}
           <button type="button" id="gallery-start-setup" class="btn-primary">Bu Evrenle Draft Kur →</button>
         </div>
       </header>
+
+      ${
+        uiState.gallery.showAddForm
+          ? `
+        <form id="add-card-form" class="card-editor-bar">
+          <h3>Yeni Kart Ekle (${escapeHtml(baseUniverse.name)})</h3>
+          <div class="editor-grid">
+            <input id="new-card-name" type="text" required placeholder="Kart Adı (örn. The Truman Show)" />
+            <input id="new-card-faction" type="text" placeholder="Tür / Grup (örn. Dram)" />
+            <input id="new-card-title" type="text" placeholder="Alt Başlık (örn. 1998 • Jim Carrey)" />
+            <input id="new-card-image" type="url" placeholder="Görsel URL (isteğe bağlı)" />
+          </div>
+          <div class="editor-actions">
+            <button type="submit" class="btn-primary btn-xs">Kartı Ekle</button>
+            <button type="button" id="cancel-add-card" class="btn-secondary btn-xs">İptal</button>
+          </div>
+        </form>
+      `
+          : ''
+      }
+
+      ${
+        editingCard
+          ? `
+        <form id="edit-card-form" class="card-editor-bar">
+          <h3>Kartı Düzenle: ${escapeHtml(editingCard.name)}</h3>
+          <div class="editor-grid">
+            <input id="edit-card-name" type="text" required value="${escapeHtml(editingCard.name)}" placeholder="Kart Adı" />
+            <input id="edit-card-faction" type="text" value="${escapeHtml(editingCard.faction || '')}" placeholder="Tür / Grup" />
+            <input id="edit-card-title" type="text" value="${escapeHtml(editingCard.title || '')}" placeholder="Alt Başlık" />
+            <input id="edit-card-image" type="url" value="${escapeHtml(editingCard.image || '')}" placeholder="Görsel URL" />
+          </div>
+          <div class="editor-actions">
+            <button type="submit" class="btn-primary btn-xs">Kaydet</button>
+            <button type="button" id="cancel-edit-card" class="btn-secondary btn-xs">İptal</button>
+          </div>
+        </form>
+      `
+          : ''
+      }
 
       <div class="gallery-grid">
         ${filtered
           .map(
             (c, idx) => `
-          <div class="gallery-card">
+          <div class="gallery-card ${c.isHidden ? 'is-hidden' : ''}">
             <div class="gallery-img-wrap" style="--faction-color: ${getFactionColor(c.faction)}">
-              <span class="gallery-idx">#${idx + 1}</span>
+              <span class="gallery-idx">#${idx + 1}${c.isHidden ? ' • GİZLİ' : ''}</span>
+              <div class="gallery-card-tools">
+                <button type="button" class="gc-tool" data-hide-card="${escapeHtml(c.id)}" title="${c.isHidden ? 'Göster' : 'Drafttan Gizle'}">${c.isHidden ? '👁️' : '🙈'}</button>
+                <button type="button" class="gc-tool" data-edit-card="${escapeHtml(c.id)}" title="Düzenle">✏️</button>
+                <button type="button" class="gc-tool danger" data-delete-card="${escapeHtml(c.id)}" title="Sil">🗑️</button>
+              </div>
               ${renderPortraitImg(c, 'gallery-img')}
             </div>
             <div class="gallery-card-body">
@@ -418,14 +482,97 @@ function renderGallery() {
   `;
 
   document.getElementById('gallery-back-home').addEventListener('click', () => {
+    uiState.gallery.showAddForm = false;
+    uiState.gallery.editingCardId = null;
     uiState.screen = 'home';
     render();
   });
 
   document.getElementById('gallery-start-setup').addEventListener('click', () => {
-    uiState.setup.universeId = universe.id;
+    uiState.gallery.showAddForm = false;
+    uiState.gallery.editingCardId = null;
+    uiState.setup.universeId = baseUniverse.id;
     uiState.screen = 'setup';
     render();
+  });
+
+  document.getElementById('toggle-add-card').addEventListener('click', () => {
+    uiState.gallery.showAddForm = !uiState.gallery.showAddForm;
+    uiState.gallery.editingCardId = null;
+    renderGallery();
+  });
+
+  const resetBtn = document.getElementById('reset-gallery-custom');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      resetUniverseCustomizations(baseUniverse.id);
+      uiState.gallery.editingCardId = null;
+      renderGallery();
+    });
+  }
+
+  const addForm = document.getElementById('add-card-form');
+  if (addForm) {
+    addForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addCustomCard(baseUniverse.id, {
+        name: document.getElementById('new-card-name').value,
+        faction: document.getElementById('new-card-faction').value,
+        title: document.getElementById('new-card-title').value,
+        image: document.getElementById('new-card-image').value,
+      });
+      uiState.gallery.showAddForm = false;
+      renderGallery();
+    });
+    document.getElementById('cancel-add-card').addEventListener('click', () => {
+      uiState.gallery.showAddForm = false;
+      renderGallery();
+    });
+  }
+
+  const editForm = document.getElementById('edit-card-form');
+  if (editForm && editingCard) {
+    editForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      editCard(baseUniverse.id, editingCard.id, {
+        name: document.getElementById('edit-card-name').value.trim(),
+        faction: document.getElementById('edit-card-faction').value.trim() || editingCard.faction,
+        title: document.getElementById('edit-card-title').value.trim(),
+        image: document.getElementById('edit-card-image').value.trim() || null,
+      });
+      uiState.gallery.editingCardId = null;
+      renderGallery();
+    });
+    document.getElementById('cancel-edit-card').addEventListener('click', () => {
+      uiState.gallery.editingCardId = null;
+      renderGallery();
+    });
+  }
+
+  document.querySelectorAll('[data-hide-card]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      toggleHideCard(baseUniverse.id, btn.dataset.hideCard);
+      renderGallery();
+    });
+  });
+
+  document.querySelectorAll('[data-edit-card]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.gallery.editingCardId = btn.dataset.editCard;
+      uiState.gallery.showAddForm = false;
+      renderGallery();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  document.querySelectorAll('[data-delete-card]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      deleteCard(baseUniverse.id, btn.dataset.deleteCard);
+      if (uiState.gallery.editingCardId === btn.dataset.deleteCard) {
+        uiState.gallery.editingCardId = null;
+      }
+      renderGallery();
+    });
   });
 
   const searchInput = document.getElementById('gallery-search');
@@ -441,7 +588,7 @@ function renderGallery() {
 }
 
 function renderSetup() {
-  const selectedUniverse = getUniverseById(uiState.setup.universeId);
+  const selectedUniverse = getPlayableUniverse(getUniverseById(uiState.setup.universeId));
   const usedIds = getUsedIds(selectedUniverse.id);
   const usedSet = new Set(usedIds);
   const unusedChars = selectedUniverse.characters.filter((c) => !usedSet.has(c.id));
@@ -498,7 +645,7 @@ function renderSetup() {
             <label for="universe-select">Evren</label>
             <select id="universe-select">
               ${UNIVERSES.map(
-                (u) => `<option value="${u.id}" ${u.id === uiState.setup.universeId ? 'selected' : ''}>${escapeHtml(u.name)} (${u.characters.length} karakterlik havuz)</option>`
+                (u) => `<option value="${u.id}" ${u.id === uiState.setup.universeId ? 'selected' : ''}>${escapeHtml(u.name)} (${getPlayableUniverse(u).characters.length} karakterlik havuz)</option>`
               ).join('')}
             </select>
           </div>
@@ -665,7 +812,7 @@ function renderSetup() {
   document.getElementById('setup-form').addEventListener('submit', (e) => {
     e.preventDefault();
     try {
-      const universe = getUniverseById(uiState.setup.universeId);
+      const universe = getPlayableUniverse(getUniverseById(uiState.setup.universeId));
       startDraftWithAnimation({
         universe,
         player1Name: uiState.setup.player1Name,
