@@ -446,13 +446,13 @@ function renderSetup() {
   const usedSet = new Set(usedIds);
   const unusedChars = selectedUniverse.characters.filter((c) => !usedSet.has(c.id));
 
-  // Count available cards per faction/sub-category
+  // Count available cards per faction/sub-category (only show filter chips for factions with >= 6 cards)
   const factionCounts = new Map();
   unusedChars.forEach((c) => {
     const f = c.faction || 'Diğer';
     factionCounts.set(f, (factionCounts.get(f) || 0) + 1);
   });
-  const factions = [...factionCounts.entries()];
+  const factions = [...factionCounts.entries()].filter(([, count]) => count >= 6);
 
   // Clean up selectedFactions if any no longer exist
   const validFactions = uiState.setup.selectedFactions.filter((f) => factionCounts.has(f));
