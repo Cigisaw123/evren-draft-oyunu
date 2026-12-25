@@ -1828,6 +1828,10 @@ function renderGuessWho() {
   const flippedSet = new Set(view.myFlippedIds || []);
   const openCount = view.boardSize - flippedSet.size;
 
+  const dealKey = `${view.universe.id}:${view.phase}:${myId}:${view.board.map((c) => c.id).join(',')}`;
+  const existingGrid = document.querySelector('.gw-board-grid');
+  const shouldAnimateDeal = !existingGrid || existingGrid.dataset.dealKey !== dealKey;
+
   const dispatchGw = (action, payload = {}) => {
     if (isGuest) {
       uiState.online.session?.send({ type: 'GW_ACTION', action, ...payload });
@@ -1839,7 +1843,9 @@ function renderGuessWho() {
     else if (action === 'answer') answerQuestion(uiState.gw, myId, payload.qaId, payload.answer);
     else if (action === 'guess') makeGuess(uiState.gw, myId, payload.cardId);
     if (view.isOnline) syncGuessWhoHost();
-    render();
+    if (action !== 'flip') {
+      render();
+    }
   };
 
   let phaseBanner = '';
@@ -1855,6 +1861,57 @@ function renderGuessWho() {
     } else {
       phaseBanner = `Kartlara tıklayarak kapatıp açabilirsin • Açık kartın: <strong>${openCount}/${view.boardSize}</strong> • Rakibin açık kartı: <strong>${view.oppOpenCount}/${view.boardSize}</strong>`;
     }
+  }
+
+  // If we are already in playing phase with the same board, patch in-place so 3D flip transitions animate smoothly
+  if (
+    view.phase === 'playing' &&
+    existingGrid &&
+    existingGrid.dataset.dealKey === dealKey &&
+    document.getElementById('gw-guess-btn')
+  ) {
+    existingGrid.querySelectorAll('[data-gw-card]').forEach((cardEl) => {
+      const cid = cardEl.dataset.gwCard;
+      cardEl.classList.toggle('flipped', flippedSet.has(cid));
+      cardEl.classList.toggle('guessable', uiState.gwUi.guessMode);
+    });
+    const bannerEl = document.querySelector('.gw-status-banner');
+    if (bannerEl) {
+      bannerEl.className = `gw-status-banner ${uiState.gwUi.guessMode ? 'guess-active' : ''}`;
+      bannerEl.innerHTML = phaseBanner;
+    }
+    const qaListEl = document.querySelector('.gw-qa-list');
+    if (qaListEl) {
+      qaListEl.innerHTML =
+        view.qaList.length === 0
+          ? '<div class="hint" style="text-align:center; padding: 14px 0;">Henüz soru sorulmadı.</div>'
+          : view.qaList
+              .map((q) => {
+                const isIncoming = q.askerId !== myId && q.answer === null && view.phase === 'playing';
+                return `
+                  <div class="gw-qa-item">
+                    <div class="gw-qa-q"><strong>${escapeHtml(q.askerName)}:</strong> ${escapeHtml(q.text)}</div>
+                    ${
+                      q.answer
+                        ? `<span class="gw-qa-ans ${q.answer === 'Evet' ? 'yes' : 'no'}">${q.answer}</span>`
+                        : isIncoming
+                          ? `<div class="gw-qa-reply-btns">
+                              <button type="button" class="btn-yes" data-gw-ans="Evet" data-qa-id="${q.id}">Evet</button>
+                              <button type="button" class="btn-no" data-gw-ans="Hayır" data-qa-id="${q.id}">Hayır</button>
+                            </div>`
+                          : `<span class="hint">Cevap bekleniyor...</span>`
+                    }
+                  </div>
+                `;
+              })
+              .join('');
+      qaListEl.querySelectorAll('[data-gw-ans]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          dispatchGw('answer', { qaId: btn.dataset.qaId, answer: btn.dataset.gwAns });
+        });
+      });
+    }
+    return;
   }
 
   appEl.innerHTML = `
@@ -1945,23 +2002,32 @@ function renderGuessWho() {
         </div>
 
         <div class="gw-main-layout">
-          <div class="gw-board-grid">
+          <div class="gw-board-grid" data-deal-key="${escapeHtml(dealKey)}">
             ${view.board
-              .map((c) => {
+              .map((c, idx) => {
                 const isFlipped = flippedSet.has(c.id);
                 const isMySecret = view.mySecretId === c.id;
                 return `
                 <button
                   type="button"
-                  class="gw-card ${isFlipped ? 'flipped' : ''} ${isMySecret ? 'my-secret' : ''} ${uiState.gwUi.guessMode ? 'guessable' : ''}"
+                  class="gw-card ${isFlipped ? 'flipped' : ''} ${isMySecret ? 'my-secret' : ''} ${uiState.gwUi.guessMode ? 'guessable' : ''} ${shouldAnimateDeal ? 'deal-in' : ''}"
+                  style="--i: ${idx}"
                   data-gw-card="${escapeHtml(c.id)}"
                 >
-                  <div class="gw-card-img-wrap">
-                    ${isMySecret && !uiState.gwUi.hideSecret ? '<span class="gw-secret-tag">SENİN KARTIN</span>' : ''}
-                    ${renderPortraitImg(c, 'gw-card-img')}
-                    ${isFlipped ? '<div class="gw-flipped-overlay"><span>ELENDİ</span></div>' : ''}
+                  <div class="gw-card-inner">
+                    <div class="gw-card-front">
+                      <div class="gw-card-img-wrap">
+                        ${isMySecret && !uiState.gwUi.hideSecret ? '<span class="gw-secret-tag">SENİN KARTIN</span>' : ''}
+                        ${renderPortraitImg(c, 'gw-card-img')}
+                      </div>
+                      <div class="gw-card-name">${escapeHtml(c.name)}</div>
+                    </div>
+                    <div class="gw-card-back">
+                      <div class="gw-card-back-emblem">?</div>
+                      <div class="gw-card-back-badge">ELENDİ</div>
+                      <div class="gw-card-back-name">${escapeHtml(c.name)}</div>
+                    </div>
                   </div>
-                  <div class="gw-card-name">${escapeHtml(c.name)}</div>
                 </button>
               `;
               })
@@ -2068,6 +2134,13 @@ function renderGuessWho() {
           uiState.gwUi.guessMode = false;
           dispatchGw('guess', { cardId });
         } else {
+          btn.classList.toggle('flipped');
+          const allCards = document.querySelectorAll('.gw-board-grid [data-gw-card]');
+          const nowFlipped = document.querySelectorAll('.gw-board-grid [data-gw-card].flipped').length;
+          const bannerEl = document.querySelector('.gw-status-banner');
+          if (bannerEl && !uiState.gwUi.guessMode) {
+            bannerEl.innerHTML = `Kartlara tıklayarak kapatıp açabilirsin • Açık kartın: <strong>${allCards.length - nowFlipped}/${view.boardSize}</strong> • Rakibin açık kartı: <strong>${view.oppOpenCount}/${view.boardSize}</strong>`;
+          }
           dispatchGw('flip', { cardId });
         }
       }
