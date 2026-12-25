@@ -19,11 +19,20 @@ import {
   resetUniverseCustomizations,
   toggleHideCard,
 } from './custom-store.js';
+import {
+  buildInviteUrl,
+  buildPublicSnapshot,
+  createRoomSession,
+  generateRoomCode,
+  normalizeRoomCode,
+} from './online.js';
 
 const appEl = document.getElementById('app');
 
+const initialRoomParam = normalizeRoomCode(new URLSearchParams(window.location.search).get('room'));
+
 const uiState = {
-  screen: 'home', // 'home' | 'gallery' | 'setup' | 'drawing' | 'draft'
+  screen: initialRoomParam ? 'join-room' : 'home', // 'home' | 'gallery' | 'setup' | 'host-lobby' | 'join-room' | 'drawing' | 'draft'
   homeFilter: 'Tümü',
   gallery: {
     universeId: UNIVERSES[0].id,
@@ -40,10 +49,61 @@ const uiState = {
     selectedFactions: [],
     error: '',
   },
+  online: {
+    mode: initialRoomParam ? 'online' : 'local', // 'local' | 'online'
+    role: initialRoomParam ? 'guest' : null, // 'host' | 'guest'
+    code: '',
+    joinCode: initialRoomParam || '',
+    guestInputName: '2. Yarışmacı',
+    session: null,
+    peerConnected: false,
+    peerName: '',
+    statusText: '',
+    error: '',
+    copiedType: '',
+  },
+  guestSnapshot: null,
   usedIdsByUniverse: {},
   draft: null,
   drawTimers: [],
 };
+
+function leaveOnlineSession() {
+  if (uiState.online.session) {
+    uiState.online.session.destroy();
+    uiState.online.session = null;
+  }
+  uiState.online.role = null;
+  uiState.online.code = '';
+  uiState.online.peerConnected = false;
+  uiState.online.peerName = '';
+  uiState.online.statusText = '';
+  uiState.online.error = '';
+  uiState.guestSnapshot = null;
+  if (window.location.search.includes('room=')) {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.search = '';
+    window.history.replaceState({}, '', cleanUrl.toString());
+  }
+}
+
+function isOnlineMatch() {
+  return uiState.online.mode === 'online' && uiState.online.session !== null;
+}
+
+function getMyPlayerId() {
+  if (!isOnlineMatch()) return null;
+  return uiState.online.role === 'host' ? 1 : 2;
+}
+
+function syncHostState(type = 'STATE_UPDATE') {
+  if (uiState.online.mode === 'online' && uiState.online.role === 'host' && uiState.online.session && uiState.draft) {
+    uiState.online.session.send({
+      type,
+      snapshot: buildPublicSnapshot(uiState.draft, getCurrentCharacter(uiState.draft)),
+    });
+  }
+}
 
 function getUsedIds(universeId) {
   return uiState.usedIdsByUniverse[universeId] || [];
@@ -88,6 +148,7 @@ function startDraftWithAnimation(config) {
   uiState.draft = createDraftState({ ...config, excludedIds });
   uiState.draft.recordedToDeck = false;
   uiState.screen = 'drawing';
+  syncHostState('START_DRAW');
   renderDrawAnimation();
 }
 
@@ -147,10 +208,12 @@ function animateCardDrop(deckCard, basketSlotEl, stepIndex) {
 }
 
 function renderDrawAnimation() {
-  const state = uiState.draft;
+  const isGuest = isOnlineMatch() && uiState.online.role === 'guest';
+  const state = isGuest ? uiState.guestSnapshot : uiState.draft;
   const totalDeck = state.config.availableDeckCount;
-  const usedCount = state.universe.characters.length - totalDeck;
-  const poolSize = state.matchPool.length;
+  const universeTotal = isGuest ? state.universe.totalCount : state.universe.characters.length;
+  const usedCount = universeTotal - totalDeck;
+  const poolSize = isGuest ? state.config.poolLength : state.matchPool.length;
   const pickedDeckIndices = shuffleArray(
     Array.from({ length: totalDeck }, (_, i) => i)
   ).slice(0, poolSize);
@@ -303,6 +366,17 @@ function renderHome() {
             )
             .join('')}
         </div>
+
+        <form id="home-join-form" class="home-join-bar">
+          <input
+            id="home-join-code"
+            type="text"
+            maxlength="6"
+            placeholder="Oda Kodu (ör. K7M2)"
+            value="${escapeHtml(uiState.online.joinCode)}"
+          />
+          <button type="submit" class="btn-secondary">Online Odaya Katıl →</button>
+        </form>
       </header>
 
       <div class="universe-grid">
@@ -345,6 +419,17 @@ function renderHome() {
       uiState.homeFilter = btn.dataset.filter;
       renderHome();
     });
+  });
+
+  document.getElementById('home-join-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const code = normalizeRoomCode(document.getElementById('home-join-code').value);
+    uiState.online.joinCode = code;
+    uiState.online.mode = 'online';
+    uiState.online.role = 'guest';
+    uiState.online.error = '';
+    uiState.screen = 'join-room';
+    render();
   });
 
   document.querySelectorAll('[data-view-gallery]').forEach((btn) => {
@@ -642,6 +727,18 @@ function renderSetup() {
 
         <form id="setup-form" class="setup-form">
           <div class="field">
+            <label>Oyun Modu</label>
+            <div class="mode-toggle-row">
+              <button type="button" class="chip ${uiState.online.mode === 'local' ? 'active' : ''}" data-game-mode="local">
+                🖥️ Aynı Cihaz (Yan Yana)
+              </button>
+              <button type="button" class="chip ${uiState.online.mode === 'online' ? 'active' : ''}" data-game-mode="online">
+                🌐 Online Oda (Uzaktan 2 Kişi)
+              </button>
+            </div>
+          </div>
+
+          <div class="field">
             <label for="universe-select">Evren</label>
             <select id="universe-select">
               ${UNIVERSES.map(
@@ -674,12 +771,12 @@ function renderSetup() {
 
           <div class="two-col">
             <div class="field">
-              <label for="p1-name">1. Yarışmacı İsmi</label>
+              <label for="p1-name">${uiState.online.mode === 'online' ? 'Senin İsmin (Oda Sahibi)' : '1. Yarışmacı İsmi'}</label>
               <input id="p1-name" type="text" maxlength="24" value="${escapeHtml(uiState.setup.player1Name)}" placeholder="1. Yarışmacı" />
             </div>
             <div class="field">
-              <label for="p2-name">2. Yarışmacı İsmi</label>
-              <input id="p2-name" type="text" maxlength="24" value="${escapeHtml(uiState.setup.player2Name)}" placeholder="2. Yarışmacı" />
+              <label for="p2-name">${uiState.online.mode === 'online' ? '2. Yarışmacı (Odaya Katılan)' : '2. Yarışmacı İsmi'}</label>
+              <input id="p2-name" type="text" maxlength="24" value="${escapeHtml(uiState.online.mode === 'online' ? 'Oda linkiyle katılacak' : uiState.setup.player2Name)}" placeholder="2. Yarışmacı" ${uiState.online.mode === 'online' ? 'disabled' : ''} />
             </div>
           </div>
 
@@ -710,7 +807,7 @@ function renderSetup() {
           ${uiState.setup.error ? `<div class="error-banner">${escapeHtml(uiState.setup.error)}</div>` : ''}
 
           <button type="submit" class="btn-primary btn-large">
-            Draftı Başlat (İlk Başlayan Rastgele)
+            ${uiState.online.mode === 'online' ? 'Online Oda Kur & Davet Linki Al' : 'Draftı Başlat (İlk Başlayan Rastgele)'}
           </button>
         </form>
       </div>
@@ -748,6 +845,17 @@ function renderSetup() {
     uiState.setup.universeId = e.target.value;
     uiState.setup.selectedFactions = [];
     renderSetup();
+  });
+
+  document.querySelectorAll('[data-game-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.online.mode = btn.dataset.gameMode;
+      if (uiState.online.mode === 'local') {
+        leaveOnlineSession();
+        uiState.online.mode = 'local';
+      }
+      renderSetup();
+    });
   });
 
   const allFactionBtn = document.querySelector('[data-faction-all]');
@@ -813,6 +921,21 @@ function renderSetup() {
     e.preventDefault();
     try {
       const universe = getPlayableUniverse(getUniverseById(uiState.setup.universeId));
+      const poolSize = uiState.setup.teamSize * 2;
+      const validFactions = uiState.setup.selectedFactions;
+      const filteredCount =
+        validFactions.length === 0
+          ? universe.characters.length
+          : universe.characters.filter((c) => validFactions.includes(c.faction)).length;
+      if (filteredCount < poolSize) {
+        throw new Error(`Seçili destede ${filteredCount} kart var, ${poolSize} kart gerekiyor.`);
+      }
+
+      if (uiState.online.mode === 'online') {
+        startHostLobby();
+        return;
+      }
+
       startDraftWithAnimation({
         universe,
         player1Name: uiState.setup.player1Name,
@@ -826,6 +949,248 @@ function renderSetup() {
       renderSetup();
     }
   });
+}
+
+function startHostLobby() {
+  leaveOnlineSession();
+  uiState.online.mode = 'online';
+  uiState.online.role = 'host';
+  uiState.online.code = generateRoomCode();
+  uiState.online.statusText = 'Oda sunucusuna bağlanılıyor...';
+  uiState.online.error = '';
+  uiState.online.peerConnected = false;
+  uiState.online.peerName = '';
+  uiState.screen = 'host-lobby';
+  render();
+
+  uiState.online.session = createRoomSession({
+    role: 'host',
+    code: uiState.online.code,
+    onReady: (code) => {
+      uiState.online.code = code;
+      uiState.online.statusText = '2. Oyuncu bekleniyor...';
+      if (uiState.screen === 'host-lobby') renderHostLobby();
+    },
+    onPeerConnected: () => {
+      uiState.online.peerConnected = true;
+      uiState.online.statusText = 'Oyuncu bağlandı!';
+      if (uiState.screen === 'host-lobby') renderHostLobby();
+    },
+    onMessage: (msg) => {
+      if (!msg) return;
+      if (msg.type === 'JOIN') {
+        uiState.online.peerName = String(msg.name || '2. Yarışmacı').slice(0, 24);
+        uiState.setup.player2Name = uiState.online.peerName;
+        uiState.online.statusText = `${uiState.online.peerName} odaya katıldı!`;
+        if (uiState.screen === 'host-lobby') renderHostLobby();
+      } else if (msg.type === 'ACTION' && uiState.draft && uiState.draft.phase === 'drafting') {
+        if (uiState.draft.auction.activeBidder !== 2) return;
+        if (msg.action === 'bid') {
+          placeBid(uiState.draft, 2, Number(msg.amount));
+        } else if (msg.action === 'pass') {
+          passOrLock(uiState.draft, 2);
+        }
+        syncHostState('STATE_UPDATE');
+        render();
+      }
+    },
+    onDisconnected: () => {
+      uiState.online.peerConnected = false;
+      uiState.online.error = '2. Oyuncu odadan ayrıldı veya bağlantı koptu.';
+      render();
+    },
+    onError: (errMsg) => {
+      uiState.online.error = errMsg;
+      render();
+    },
+  });
+}
+
+function renderHostLobby() {
+  const inviteUrl = buildInviteUrl(uiState.online.code);
+  const selectedUniverse = getUniverseById(uiState.setup.universeId);
+
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <div class="setup-card lobby-card">
+        <div class="setup-nav">
+          <button type="button" id="lobby-cancel-btn" class="btn-secondary btn-xs">← Kuruluma Dön</button>
+          <span class="eyebrow">Online Oda Hazır</span>
+        </div>
+
+        <div class="lobby-code-box">
+          <span class="stat-label">Oda Kodu</span>
+          <div class="lobby-code">${escapeHtml(uiState.online.code)}</div>
+          <div class="lobby-copy-row">
+            <button type="button" id="copy-code-btn" class="btn-secondary btn-xs">
+              ${uiState.online.copiedType === 'code' ? '✓ Kopyalandı' : 'Kodu Kopyala'}
+            </button>
+            <button type="button" id="copy-link-btn" class="btn-primary btn-xs">
+              ${uiState.online.copiedType === 'link' ? '✓ Davet Linki Kopyalandı' : 'Davet Linkini Kopyala'}
+            </button>
+          </div>
+          <small class="hint">${escapeHtml(inviteUrl)}</small>
+        </div>
+
+        <div class="lobby-summary">
+          <div><strong>Evren:</strong> ${escapeHtml(selectedUniverse.name)}</div>
+          <div><strong>Kadro:</strong> ${uiState.setup.teamSize}'li Takım • <strong>Bütçe:</strong> $${uiState.setup.startingBudget}</div>
+          <div><strong>1. Yarışmacı:</strong> ${escapeHtml(uiState.setup.player1Name)}</div>
+          <div><strong>2. Yarışmacı:</strong> ${uiState.online.peerConnected ? `✅ ${escapeHtml(uiState.online.peerName || 'Bağlandı')}` : '⏳ Bekleniyor...'}</div>
+        </div>
+
+        ${uiState.online.error ? `<div class="error-banner">${escapeHtml(uiState.online.error)}</div>` : ''}
+
+        <button type="button" id="host-start-draft-btn" class="btn-primary btn-large" ${!uiState.online.peerConnected ? 'disabled' : ''}>
+          ${uiState.online.peerConnected ? 'Draftı Başlat (İki Tarafta Başlar)' : '2. Oyuncunun Katılması Bekleniyor...'}
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('lobby-cancel-btn').addEventListener('click', () => {
+    leaveOnlineSession();
+    uiState.online.mode = 'online';
+    uiState.screen = 'setup';
+    render();
+  });
+
+  document.getElementById('copy-code-btn').addEventListener('click', async () => {
+    await navigator.clipboard?.writeText(uiState.online.code).catch(() => {});
+    uiState.online.copiedType = 'code';
+    renderHostLobby();
+  });
+
+  document.getElementById('copy-link-btn').addEventListener('click', async () => {
+    await navigator.clipboard?.writeText(inviteUrl).catch(() => {});
+    uiState.online.copiedType = 'link';
+    renderHostLobby();
+  });
+
+  document.getElementById('host-start-draft-btn').addEventListener('click', () => {
+    if (!uiState.online.peerConnected) return;
+    const universe = getPlayableUniverse(getUniverseById(uiState.setup.universeId));
+    startDraftWithAnimation({
+      universe,
+      player1Name: uiState.setup.player1Name,
+      player2Name: uiState.online.peerName || '2. Yarışmacı',
+      teamSize: uiState.setup.teamSize,
+      startingBudget: uiState.setup.startingBudget,
+      includedFactions: uiState.setup.selectedFactions,
+    });
+  });
+}
+
+function renderJoinRoom() {
+  const isConnected = uiState.online.peerConnected;
+
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <div class="setup-card lobby-card">
+        <div class="setup-nav">
+          <button type="button" id="join-back-home" class="btn-secondary btn-xs">← Ana Sayfa</button>
+          <span class="eyebrow">Online Odaya Katıl</span>
+        </div>
+
+        <div class="setup-header" style="margin-bottom: 14px;">
+          <h1>Odaya Bağlan</h1>
+          <p>Oda sahibinden aldığın 4 haneli oda kodunu ve kendi ismini gir.</p>
+        </div>
+
+        ${
+          !isConnected
+            ? `
+          <form id="join-room-form" class="setup-form">
+            <div class="two-col">
+              <div class="field">
+                <label for="join-code-input">Oda Kodu</label>
+                <input id="join-code-input" type="text" maxlength="6" required value="${escapeHtml(uiState.online.joinCode)}" placeholder="ör. K7M2" />
+              </div>
+              <div class="field">
+                <label for="join-name-input">Senin İsmin</label>
+                <input id="join-name-input" type="text" maxlength="24" required value="${escapeHtml(uiState.online.guestInputName)}" placeholder="2. Yarışmacı" />
+              </div>
+            </div>
+            ${uiState.online.error ? `<div class="error-banner">${escapeHtml(uiState.online.error)}</div>` : ''}
+            <button type="submit" class="btn-primary btn-large">Odaya Bağlan</button>
+          </form>
+        `
+            : `
+          <div class="lobby-summary">
+            <div><strong>Oda Kodu:</strong> ${escapeHtml(uiState.online.code)}</div>
+            <div><strong>İsmin:</strong> ${escapeHtml(uiState.online.guestInputName)}</div>
+            <div><strong>Durum:</strong> ✅ Bağlanıldı! Oda sahibinin draftı başlatması bekleniyor...</div>
+          </div>
+          ${uiState.online.error ? `<div class="error-banner">${escapeHtml(uiState.online.error)}</div>` : ''}
+        `
+        }
+      </div>
+    </div>
+  `;
+
+  document.getElementById('join-back-home').addEventListener('click', () => {
+    leaveOnlineSession();
+    uiState.online.mode = 'local';
+    uiState.screen = 'home';
+    render();
+  });
+
+  const joinForm = document.getElementById('join-room-form');
+  if (joinForm) {
+    joinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const code = normalizeRoomCode(document.getElementById('join-code-input').value);
+      const guestName = document.getElementById('join-name-input').value.trim() || '2. Yarışmacı';
+      if (code.length < 4) {
+        uiState.online.error = 'Lütfen geçerli bir oda kodu gir.';
+        renderJoinRoom();
+        return;
+      }
+
+      leaveOnlineSession();
+      uiState.online.mode = 'online';
+      uiState.online.role = 'guest';
+      uiState.online.code = code;
+      uiState.online.joinCode = code;
+      uiState.online.guestInputName = guestName;
+      uiState.online.error = '';
+
+      uiState.online.session = createRoomSession({
+        role: 'guest',
+        code,
+        guestName,
+        onPeerConnected: () => {
+          uiState.online.peerConnected = true;
+          uiState.online.error = '';
+          if (uiState.screen === 'join-room') renderJoinRoom();
+        },
+        onMessage: (msg) => {
+          if (!msg) return;
+          if (msg.type === 'START_DRAW' && msg.snapshot) {
+            clearDrawTimers();
+            uiState.guestSnapshot = msg.snapshot;
+            uiState.screen = 'drawing';
+            render();
+          } else if (msg.type === 'STATE_UPDATE' && msg.snapshot) {
+            uiState.guestSnapshot = msg.snapshot;
+            if (uiState.screen !== 'drawing') {
+              uiState.screen = 'draft';
+              render();
+            }
+          }
+        },
+        onDisconnected: () => {
+          uiState.online.peerConnected = false;
+          uiState.online.error = 'Oda sahibiyle bağlantı kesildi.';
+          render();
+        },
+        onError: (errMsg) => {
+          uiState.online.error = errMsg;
+          render();
+        },
+      });
+    });
+  }
 }
 
 function renderPlayerPanel(state, playerId) {
@@ -896,8 +1261,12 @@ function renderPlayerPanel(state, playerId) {
 }
 
 function renderCenterPanel(state) {
-  const character = getCurrentCharacter(state);
+  const isGuest = isOnlineMatch() && uiState.online.role === 'guest';
+  const character = isGuest ? state.currentCharacter : getCurrentCharacter(state);
+  const poolLen = isGuest ? state.config.poolLength : state.matchPool.length;
   const { auction } = state;
+  const myId = getMyPlayerId();
+  const isMyTurn = !isOnlineMatch() || auction.activeBidder === myId;
   const activePlayer = state.players[auction.activeBidder];
   const otherId = auction.activeBidder === 1 ? 2 : 1;
   const otherPlayer = state.players[otherId];
@@ -969,7 +1338,7 @@ function renderCenterPanel(state) {
   return `
     <main class="panel center-panel">
       <div class="round-pill">
-        Karakter ${state.currentIndex + 1} / ${state.matchPool.length}
+        Karakter ${state.currentIndex + 1} / ${poolLen}
       </div>
 
       <div class="character-stage">
@@ -988,37 +1357,43 @@ function renderCenterPanel(state) {
       <div class="auction-box">
         <div class="auction-status">${statusText}</div>
 
-        ${quickButtonsHtml}
-
         ${
-          showCustom
+          isMyTurn
             ? `
-          <form id="custom-bid-form" class="custom-bid-row">
-            <input
-              id="custom-bid-input"
-              type="number"
-              min="${minBid}"
-              max="${Math.max(minBid, maxBid)}"
-              value="${canBid ? minBid : ''}"
-              placeholder="Özel $"
-              ${!canBid ? 'disabled' : ''}
-            />
-            <button type="submit" class="btn-secondary" ${!canBid ? 'disabled' : ''}>
-              ${auction.highestBidder === null ? (auction.opponentZeroBudget ? 'Al' : 'Teklif Aç') : 'Arttır'}
+          ${quickButtonsHtml}
+
+          ${
+            showCustom
+              ? `
+            <form id="custom-bid-form" class="custom-bid-row">
+              <input
+                id="custom-bid-input"
+                type="number"
+                min="${minBid}"
+                max="${Math.max(minBid, maxBid)}"
+                value="${canBid ? minBid : ''}"
+                placeholder="Özel $"
+                ${!canBid ? 'disabled' : ''}
+              />
+              <button type="submit" class="btn-secondary" ${!canBid ? 'disabled' : ''}>
+                ${auction.highestBidder === null ? (auction.opponentZeroBudget ? 'Al' : 'Teklif Aç') : 'Arttır'}
+              </button>
+            </form>
+          `
+              : ''
+          }
+
+          ${
+            showPassButton
+              ? `
+            <button id="pass-lock-btn" class="btn-pass">
+              ${passButtonLabel}
             </button>
-          </form>
+          `
+              : ''
+          }
         `
-            : ''
-        }
-
-        ${
-          showPassButton
-            ? `
-          <button id="pass-lock-btn" class="btn-pass">
-            ${passButtonLabel}
-          </button>
-        `
-            : ''
+            : `<div class="waiting-turn-banner">⏳ ${escapeHtml(activePlayer.name)} hamlesini yapıyor...</div>`
         }
       </div>
 
@@ -1030,7 +1405,8 @@ function renderCenterPanel(state) {
 }
 
 function renderFinishedScreen(state) {
-  if (!state.recordedToDeck) {
+  const isGuest = isOnlineMatch() && uiState.online.role === 'guest';
+  if (!isGuest && !state.recordedToDeck) {
     addUsedIds(
       state.universe.id,
       state.matchPool.map((c) => c.id)
@@ -1039,7 +1415,8 @@ function renderFinishedScreen(state) {
   }
 
   const usedCount = getUsedIds(state.universe.id).length;
-  const remainingCount = state.universe.characters.length - usedCount;
+  const totalCount = isGuest ? state.universe.totalCount : state.universe.characters.length;
+  const remainingCount = Math.max(0, totalCount - usedCount);
   const neededForNext = state.config.teamSize * 2;
   const canContinueDeck = remainingCount >= neededForNext;
 
@@ -1086,16 +1463,24 @@ function renderFinishedScreen(state) {
           <span class="topbar-title">Draft Tamamlandı</span>
         </div>
         <div class="topbar-actions">
-          <button id="continue-deck-btn" class="btn-primary" ${!canContinueDeck ? 'disabled' : ''}>
-            Aynı Desteden Devam Et (Kalan ${remainingCount} Kart)
-          </button>
-          <button id="replay-fresh-btn" class="btn-secondary">
-            Desteyi Sıfırla & Yeni Draft (${state.universe.characters.length} Kart)
-          </button>
-          <button id="back-setup-btn" class="btn-secondary">Kuruluma Dön</button>
-          <button id="go-home-btn" class="btn-secondary">Ana Sayfa</button>
+          ${
+            !isGuest
+              ? `
+            <button id="continue-deck-btn" class="btn-primary" ${!canContinueDeck ? 'disabled' : ''}>
+              Aynı Desteden Devam Et (Kalan ${remainingCount} Kart)
+            </button>
+            <button id="replay-fresh-btn" class="btn-secondary">
+              Desteyi Sıfırla & Yeni Draft (${totalCount} Kart)
+            </button>
+            <button id="back-setup-btn" class="btn-secondary">Kuruluma Dön</button>
+          `
+              : `<span class="topbar-title">Oda sahibinin yeni tur başlatması bekleniyor...</span>`
+          }
+          <button id="go-home-btn" class="btn-secondary">${isOnlineMatch() ? 'Odadan Ayrıl' : 'Ana Sayfa'}</button>
         </div>
       </header>
+
+      ${uiState.online.error ? `<div class="error-banner" style="margin-bottom: 14px;">${escapeHtml(uiState.online.error)}</div>` : ''}
 
       <div class="summary-grid">
         ${renderSummaryCard(state.players[1])}
@@ -1104,46 +1489,65 @@ function renderFinishedScreen(state) {
     </div>
   `;
 
-  document.getElementById('continue-deck-btn').addEventListener('click', () => {
-    if (!canContinueDeck) return;
-    startDraftWithAnimation({
-      universe: state.universe,
-      player1Name: state.players[1].name,
-      player2Name: state.players[2].name,
-      teamSize: state.config.teamSize,
-      startingBudget: state.config.startingBudget,
-      includedFactions: state.config.includedFactions || [],
-      resetDeck: false,
+  const continueBtn = document.getElementById('continue-deck-btn');
+  if (continueBtn) {
+    continueBtn.addEventListener('click', () => {
+      if (!canContinueDeck) return;
+      const universe = getPlayableUniverse(getUniverseById(state.universe.id));
+      startDraftWithAnimation({
+        universe,
+        player1Name: state.players[1].name,
+        player2Name: state.players[2].name,
+        teamSize: state.config.teamSize,
+        startingBudget: state.config.startingBudget,
+        includedFactions: state.config.includedFactions || [],
+        resetDeck: false,
+      });
     });
-  });
+  }
 
-  document.getElementById('replay-fresh-btn').addEventListener('click', () => {
-    startDraftWithAnimation({
-      universe: state.universe,
-      player1Name: state.players[1].name,
-      player2Name: state.players[2].name,
-      teamSize: state.config.teamSize,
-      startingBudget: state.config.startingBudget,
-      includedFactions: state.config.includedFactions || [],
-      resetDeck: true,
+  const freshBtn = document.getElementById('replay-fresh-btn');
+  if (freshBtn) {
+    freshBtn.addEventListener('click', () => {
+      const universe = getPlayableUniverse(getUniverseById(state.universe.id));
+      startDraftWithAnimation({
+        universe,
+        player1Name: state.players[1].name,
+        player2Name: state.players[2].name,
+        teamSize: state.config.teamSize,
+        startingBudget: state.config.startingBudget,
+        includedFactions: state.config.includedFactions || [],
+        resetDeck: true,
+      });
     });
-  });
+  }
 
-  document.getElementById('back-setup-btn').addEventListener('click', () => {
-    clearDrawTimers();
-    uiState.screen = 'setup';
-    render();
-  });
+  const backSetupBtn = document.getElementById('back-setup-btn');
+  if (backSetupBtn) {
+    backSetupBtn.addEventListener('click', () => {
+      clearDrawTimers();
+      leaveOnlineSession();
+      uiState.screen = 'setup';
+      render();
+    });
+  }
 
   document.getElementById('go-home-btn').addEventListener('click', () => {
     clearDrawTimers();
+    leaveOnlineSession();
     uiState.screen = 'home';
     render();
   });
 }
 
 function renderDraft() {
-  const state = uiState.draft;
+  const isGuest = isOnlineMatch() && uiState.online.role === 'guest';
+  const state = isGuest ? uiState.guestSnapshot : uiState.draft;
+  if (!state) {
+    uiState.screen = 'home';
+    render();
+    return;
+  }
   if (state.phase === 'finished') {
     renderFinishedScreen(state);
     return;
@@ -1155,13 +1559,15 @@ function renderDraft() {
         <div class="topbar-brand">
           <span class="universe-logo-sm">${getUniverseLogoSvg(state.universe.id)}</span>
           <span class="universe-pill">${escapeHtml(state.universe.name)}</span>
-          <span class="topbar-title">${state.config.teamSize}'li Takım • $${state.config.startingBudget} Bütçe</span>
+          <span class="topbar-title">${state.config.teamSize}'li Takım • $${state.config.startingBudget} Bütçe${isOnlineMatch() ? ` • 🌐 Oda: ${escapeHtml(uiState.online.code)}` : ''}</span>
         </div>
         <div class="topbar-actions">
-          <button id="restart-btn" class="btn-secondary">Kurulum</button>
-          <button id="draft-home-btn" class="btn-secondary">Ana Sayfa</button>
+          ${!isGuest ? '<button id="restart-btn" class="btn-secondary">Kurulum</button>' : ''}
+          <button id="draft-home-btn" class="btn-secondary">${isOnlineMatch() ? 'Odadan Ayrıl' : 'Ana Sayfa'}</button>
         </div>
       </header>
+
+      ${uiState.online.error ? `<div class="error-banner" style="margin-bottom: 14px;">${escapeHtml(uiState.online.error)}</div>` : ''}
 
       <div class="three-panel-grid">
         ${renderPlayerPanel(state, 1)}
@@ -1171,23 +1577,46 @@ function renderDraft() {
     </div>
   `;
 
-  document.getElementById('restart-btn').addEventListener('click', () => {
-    clearDrawTimers();
-    uiState.screen = 'setup';
-    render();
-  });
+  const restartBtn = document.getElementById('restart-btn');
+  if (restartBtn) {
+    restartBtn.addEventListener('click', () => {
+      clearDrawTimers();
+      leaveOnlineSession();
+      uiState.screen = 'setup';
+      render();
+    });
+  }
 
   document.getElementById('draft-home-btn').addEventListener('click', () => {
     clearDrawTimers();
+    leaveOnlineSession();
     uiState.screen = 'home';
     render();
   });
 
+  const handleBidAction = (amt) => {
+    if (isGuest) {
+      uiState.online.session?.send({ type: 'ACTION', action: 'bid', amount: amt });
+      return;
+    }
+    placeBid(state, state.auction.activeBidder, amt);
+    syncHostState('STATE_UPDATE');
+    render();
+  };
+
+  const handlePassAction = () => {
+    if (isGuest) {
+      uiState.online.session?.send({ type: 'ACTION', action: 'pass' });
+      return;
+    }
+    passOrLock(state, state.auction.activeBidder);
+    syncHostState('STATE_UPDATE');
+    render();
+  };
+
   document.querySelectorAll('[data-bid]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const amt = Number(btn.dataset.bid);
-      placeBid(state, state.auction.activeBidder, amt);
-      render();
+      handleBidAction(Number(btn.dataset.bid));
     });
   });
 
@@ -1198,18 +1627,14 @@ function renderDraft() {
       const input = document.getElementById('custom-bid-input');
       const amt = parseInt(input.value, 10);
       if (!Number.isNaN(amt)) {
-        placeBid(state, state.auction.activeBidder, amt);
-        render();
+        handleBidAction(amt);
       }
     });
   }
 
   const passBtn = document.getElementById('pass-lock-btn');
   if (passBtn) {
-    passBtn.addEventListener('click', () => {
-      passOrLock(state, state.auction.activeBidder);
-      render();
-    });
+    passBtn.addEventListener('click', handlePassAction);
   }
 }
 
@@ -1230,14 +1655,28 @@ function render() {
   } else if (uiState.screen === 'gallery') {
     setUniverseBackdrop(uiState.gallery.universeId);
     renderGallery();
-  } else if (uiState.screen === 'setup' || !uiState.draft) {
+  } else if (uiState.screen === 'join-room') {
+    setUniverseBackdrop(null);
+    renderJoinRoom();
+  } else if (uiState.screen === 'host-lobby') {
+    setUniverseBackdrop(uiState.setup.universeId);
+    renderHostLobby();
+  } else if (uiState.screen === 'setup' || (!uiState.draft && !uiState.guestSnapshot)) {
     setUniverseBackdrop(uiState.setup.universeId);
     renderSetup();
   } else if (uiState.screen === 'drawing') {
-    setUniverseBackdrop(uiState.draft.universe.id);
+    const activeUniId =
+      isOnlineMatch() && uiState.online.role === 'guest'
+        ? uiState.guestSnapshot?.universe?.id
+        : uiState.draft?.universe?.id;
+    setUniverseBackdrop(activeUniId);
     renderDrawAnimation();
   } else {
-    setUniverseBackdrop(uiState.draft.universe.id);
+    const activeUniId =
+      isOnlineMatch() && uiState.online.role === 'guest'
+        ? uiState.guestSnapshot?.universe?.id
+        : uiState.draft?.universe?.id;
+    setUniverseBackdrop(activeUniId);
     renderDraft();
   }
 }
