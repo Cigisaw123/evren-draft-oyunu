@@ -26,13 +26,23 @@ import {
   generateRoomCode,
   normalizeRoomCode,
 } from './online.js';
+import {
+  addQuestion,
+  answerQuestion,
+  buildGuessWhoPublicForPlayer,
+  createGuessWhoState,
+  makeGuess,
+  pickSecretCard,
+  toggleFlipCard,
+} from './guess-who.js';
 
 const appEl = document.getElementById('app');
 
 const initialRoomParam = normalizeRoomCode(new URLSearchParams(window.location.search).get('room'));
 
 const uiState = {
-  screen: initialRoomParam ? 'join-room' : 'home', // 'home' | 'gallery' | 'setup' | 'host-lobby' | 'join-room' | 'drawing' | 'draft'
+  selectedGame: 'draft', // 'draft' | 'guess-who'
+  screen: initialRoomParam ? 'join-room' : 'home', // 'home' | 'gallery' | 'setup' | 'host-lobby' | 'join-room' | 'drawing' | 'draft' | 'guess-who'
   homeFilter: 'Tümü',
   gallery: {
     universeId: UNIVERSES[0].id,
@@ -46,6 +56,7 @@ const uiState = {
     player2Name: '2. Yarışmacı',
     teamSize: 5,
     startingBudget: 25,
+    gwBoardSize: 24,
     selectedFactions: [],
     error: '',
   },
@@ -63,6 +74,13 @@ const uiState = {
     copiedType: '',
   },
   guestSnapshot: null,
+  gw: null,
+  gwGuestView: null,
+  gwUi: {
+    localActivePlayer: 1,
+    hideSecret: false,
+    guessMode: false,
+  },
   usedIdsByUniverse: {},
   draft: null,
   drawTimers: [],
@@ -101,6 +119,15 @@ function syncHostState(type = 'STATE_UPDATE') {
     uiState.online.session.send({
       type,
       snapshot: buildPublicSnapshot(uiState.draft, getCurrentCharacter(uiState.draft)),
+    });
+  }
+}
+
+function syncGuessWhoHost() {
+  if (uiState.online.mode === 'online' && uiState.online.role === 'host' && uiState.online.session && uiState.gw) {
+    uiState.online.session.send({
+      type: 'GW_STATE',
+      view: buildGuessWhoPublicForPlayer(uiState.gw, 2),
     });
   }
 }
@@ -351,9 +378,22 @@ function renderHome() {
   appEl.innerHTML = `
     <div class="home-shell">
       <header class="home-hero">
-        <span class="eyebrow">2 Oyunculu Açık Arttırma Draft</span>
-        <h1>Bir Evren veya Kategori Seç</h1>
-        <p>Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.</p>
+        <span class="eyebrow">2 Oyunculu Masa & Strateji Oyunları</span>
+        <h1>${uiState.selectedGame === 'guess-who' ? 'Ben Kimim? — Evren Seç' : 'Açık Arttırma Draft — Evren Seç'}</h1>
+        <p>${
+          uiState.selectedGame === 'guess-who'
+            ? '24 kartlık tahtadan kendi gizli karakterini seç, Evet/Hayır soruları sorarak rakibin gizli kartını ilk sen bul!'
+            : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
+        }</p>
+
+        <div class="game-switcher">
+          <button type="button" class="game-tab ${uiState.selectedGame === 'draft' ? 'active' : ''}" data-select-game="draft">
+            🔨 Açık Arttırma Draft
+          </button>
+          <button type="button" class="game-tab ${uiState.selectedGame === 'guess-who' ? 'active' : ''}" data-select-game="guess-who">
+            🕵️ Ben Kimim? (Masa Oyunu)
+          </button>
+        </div>
 
         <div class="filter-row">
           ${categories
@@ -413,6 +453,16 @@ function renderHome() {
       </div>
     </div>
   `;
+
+  document.querySelectorAll('[data-select-game]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.selectedGame = btn.dataset.selectGame;
+      if (uiState.selectedGame === 'guess-who') {
+        uiState.online.mode = 'online';
+      }
+      renderHome();
+    });
+  });
 
   document.querySelectorAll('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -713,8 +763,12 @@ function renderSetup() {
             </div>
             <button type="button" id="setup-view-gallery" class="btn-secondary btn-xs">Kartları Gör (${selectedUniverse.characters.length})</button>
           </div>
-          <h1>Draft Kurulumu</h1>
-          <p>${remainingDeck} karakterlik mevcut desteden rastgele <strong>${uiState.setup.teamSize * 2} karakter</strong> gizlice seçilir. Sırayla tek tek çıkan karakterler için açık arttırma yapın.</p>
+          <h1>${uiState.selectedGame === 'guess-who' ? 'Ben Kimim? Kurulumu' : 'Draft Kurulumu'}</h1>
+          <p>${
+            uiState.selectedGame === 'guess-who'
+              ? `${remainingDeck} kartlık havuzdan rastgele <strong>${Math.min(uiState.setup.gwBoardSize, remainingDeck)} kart</strong> tahtaya dizilir. İki oyuncu da kendi gizli kartını seçer.`
+              : `${remainingDeck} karakterlik mevcut desteden rastgele <strong>${uiState.setup.teamSize * 2} karakter</strong> gizlice seçilir. Sırayla tek tek çıkan karakterler için açık arttırma yapın.`
+          }</p>
           ${
             usedIds.length > 0
               ? `<div class="deck-status-bar">
@@ -780,34 +834,58 @@ function renderSetup() {
             </div>
           </div>
 
-          <div class="two-col">
+          ${
+            uiState.selectedGame === 'guess-who'
+              ? `
             <div class="field">
-              <label for="team-size">Kadro Sayısı (Kişi Başı)</label>
+              <label>Tahta Boyutu</label>
               <div class="chip-row">
-                ${[5, 6, 7, 8].map(
-                  (n) => `<button type="button" class="chip ${uiState.setup.teamSize === n ? 'active' : ''}" data-team-size="${n}">${n}'li</button>`
-                ).join('')}
-                <input id="team-size" class="compact-num" type="number" min="1" max="${maxTeamSize}" value="${uiState.setup.teamSize}" />
+                ${[16, 24, 32]
+                  .map(
+                    (sz) => `<button type="button" class="chip ${uiState.setup.gwBoardSize === sz ? 'active' : ''}" data-gw-size="${sz}" ${sz > remainingDeck ? 'disabled' : ''}>${sz} Kart${sz === 24 ? ' (Klasik)' : ''}</button>`
+                  )
+                  .join('')}
               </div>
-              <small class="hint">Sepete ${uiState.setup.teamSize * 2} gizli kart düşecek (maks. ${maxTeamSize}'li).</small>
+              <small class="hint">Her oyuncu bu tahtadan kendi gizli karakterini seçer.</small>
             </div>
+          `
+              : `
+            <div class="two-col">
+              <div class="field">
+                <label for="team-size">Kadro Sayısı (Kişi Başı)</label>
+                <div class="chip-row">
+                  ${[5, 6, 7, 8].map(
+                    (n) => `<button type="button" class="chip ${uiState.setup.teamSize === n ? 'active' : ''}" data-team-size="${n}">${n}'li</button>`
+                  ).join('')}
+                  <input id="team-size" class="compact-num" type="number" min="1" max="${maxTeamSize}" value="${uiState.setup.teamSize}" />
+                </div>
+                <small class="hint">Sepete ${uiState.setup.teamSize * 2} gizli kart düşecek (maks. ${maxTeamSize}'li).</small>
+              </div>
 
-            <div class="field">
-              <label for="starting-budget">Başlangıç Bütçesi ($)</label>
-              <div class="chip-row">
-                ${[20, 25, 30, 40].map(
-                  (b) => `<button type="button" class="chip ${uiState.setup.startingBudget === b ? 'active' : ''}" data-budget="${b}">$${b}</button>`
-                ).join('')}
-                <input id="starting-budget" class="compact-num" type="number" min="1" max="999" value="${uiState.setup.startingBudget}" />
+              <div class="field">
+                <label for="starting-budget">Başlangıç Bütçesi ($)</label>
+                <div class="chip-row">
+                  ${[20, 25, 30, 40].map(
+                    (b) => `<button type="button" class="chip ${uiState.setup.startingBudget === b ? 'active' : ''}" data-budget="${b}">$${b}</button>`
+                  ).join('')}
+                  <input id="starting-budget" class="compact-num" type="number" min="1" max="999" value="${uiState.setup.startingBudget}" />
+                </div>
+                <small class="hint">Bütçe biterse kalan slotlar $0 ile (rakip yönlendirmesiyle) dolar.</small>
               </div>
-              <small class="hint">Bütçe biterse kalan slotlar $0 ile (rakip yönlendirmesiyle) dolar.</small>
             </div>
-          </div>
+          `
+          }
 
           ${uiState.setup.error ? `<div class="error-banner">${escapeHtml(uiState.setup.error)}</div>` : ''}
 
           <button type="submit" class="btn-primary btn-large">
-            ${uiState.online.mode === 'online' ? 'Online Oda Kur & Davet Linki Al' : 'Draftı Başlat (İlk Başlayan Rastgele)'}
+            ${
+              uiState.online.mode === 'online'
+                ? 'Online Oda Kur & Davet Linki Al'
+                : uiState.selectedGame === 'guess-who'
+                  ? 'Ben Kimim? Başlat'
+                  : 'Draftı Başlat (İlk Başlayan Rastgele)'
+            }
           </button>
         </form>
       </div>
@@ -887,6 +965,14 @@ function renderSetup() {
     uiState.setup.player2Name = e.target.value;
   });
 
+  document.querySelectorAll('[data-gw-size]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.setup.gwBoardSize = Number(btn.dataset.gwSize);
+      uiState.setup.error = '';
+      renderSetup();
+    });
+  });
+
   document.querySelectorAll('[data-team-size]').forEach((btn) => {
     btn.addEventListener('click', () => {
       uiState.setup.teamSize = Number(btn.dataset.teamSize);
@@ -895,12 +981,14 @@ function renderSetup() {
     });
   });
 
-  teamSizeInput.addEventListener('change', (e) => {
-    const val = Math.max(1, Math.min(maxTeamSize, parseInt(e.target.value, 10) || 5));
-    uiState.setup.teamSize = val;
-    uiState.setup.error = '';
-    renderSetup();
-  });
+  if (teamSizeInput) {
+    teamSizeInput.addEventListener('change', (e) => {
+      const val = Math.max(1, Math.min(maxTeamSize, parseInt(e.target.value, 10) || 5));
+      uiState.setup.teamSize = val;
+      uiState.setup.error = '';
+      renderSetup();
+    });
+  }
 
   document.querySelectorAll('[data-budget]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -910,25 +998,40 @@ function renderSetup() {
     });
   });
 
-  budgetInput.addEventListener('change', (e) => {
-    const val = Math.max(1, parseInt(e.target.value, 10) || 25);
-    uiState.setup.startingBudget = val;
-    uiState.setup.error = '';
-    renderSetup();
-  });
+  if (budgetInput) {
+    budgetInput.addEventListener('change', (e) => {
+      const val = Math.max(1, parseInt(e.target.value, 10) || 25);
+      uiState.setup.startingBudget = val;
+      uiState.setup.error = '';
+      renderSetup();
+    });
+  }
 
   document.getElementById('setup-form').addEventListener('submit', (e) => {
     e.preventDefault();
     try {
       const universe = getPlayableUniverse(getUniverseById(uiState.setup.universeId));
-      const poolSize = uiState.setup.teamSize * 2;
       const validFactions = uiState.setup.selectedFactions;
-      const filteredCount =
+      const filteredChars =
         validFactions.length === 0
-          ? universe.characters.length
-          : universe.characters.filter((c) => validFactions.includes(c.faction)).length;
-      if (filteredCount < poolSize) {
-        throw new Error(`Seçili destede ${filteredCount} kart var, ${poolSize} kart gerekiyor.`);
+          ? universe.characters
+          : universe.characters.filter((c) => validFactions.includes(c.faction));
+
+      if (uiState.selectedGame === 'guess-who') {
+        if (filteredChars.length < Math.min(16, uiState.setup.gwBoardSize)) {
+          throw new Error(`Seçili destede ${filteredChars.length} kart var, en az 16 kart gerekiyor.`);
+        }
+        if (uiState.online.mode === 'online') {
+          startHostLobby();
+          return;
+        }
+        startLocalGuessWho({ ...universe, characters: filteredChars });
+        return;
+      }
+
+      const poolSize = uiState.setup.teamSize * 2;
+      if (filteredChars.length < poolSize) {
+        throw new Error(`Seçili destede ${filteredChars.length} kart var, ${poolSize} kart gerekiyor.`);
       }
 
       if (uiState.online.mode === 'online') {
@@ -992,6 +1095,14 @@ function startHostLobby() {
         }
         syncHostState('STATE_UPDATE');
         render();
+      } else if (msg.type === 'GW_ACTION' && uiState.gw) {
+        if (msg.action === 'pick') pickSecretCard(uiState.gw, 2, msg.cardId);
+        else if (msg.action === 'flip') toggleFlipCard(uiState.gw, 2, msg.cardId);
+        else if (msg.action === 'ask') addQuestion(uiState.gw, 2, msg.text);
+        else if (msg.action === 'answer') answerQuestion(uiState.gw, 2, msg.qaId, msg.answer);
+        else if (msg.action === 'guess') makeGuess(uiState.gw, 2, msg.cardId);
+        syncGuessWhoHost();
+        render();
       }
     },
     onDisconnected: () => {
@@ -1033,16 +1144,17 @@ function renderHostLobby() {
         </div>
 
         <div class="lobby-summary">
+          <div><strong>Oyun:</strong> ${uiState.selectedGame === 'guess-who' ? 'Ben Kimim? (Guess Who)' : 'Açık Arttırma Draft'}</div>
           <div><strong>Evren:</strong> ${escapeHtml(selectedUniverse.name)}</div>
-          <div><strong>Kadro:</strong> ${uiState.setup.teamSize}'li Takım • <strong>Bütçe:</strong> $${uiState.setup.startingBudget}</div>
-          <div><strong>1. Yarışmacı:</strong> ${escapeHtml(uiState.setup.player1Name)}</div>
-          <div><strong>2. Yarışmacı:</strong> ${uiState.online.peerConnected ? `✅ ${escapeHtml(uiState.online.peerName || 'Bağlandı')}` : '⏳ Bekleniyor...'}</div>
+          <div><strong>Ayar:</strong> ${uiState.selectedGame === 'guess-who' ? `${uiState.setup.gwBoardSize} Kartlık Tahta` : `${uiState.setup.teamSize}'li Takım • $${uiState.setup.startingBudget} Bütçe`}</div>
+          <div><strong>1. Oyuncu:</strong> ${escapeHtml(uiState.setup.player1Name)}</div>
+          <div><strong>2. Oyuncu:</strong> ${uiState.online.peerConnected ? `✅ ${escapeHtml(uiState.online.peerName || 'Bağlandı')}` : '⏳ Bekleniyor...'}</div>
         </div>
 
         ${uiState.online.error ? `<div class="error-banner">${escapeHtml(uiState.online.error)}</div>` : ''}
 
         <button type="button" id="host-start-draft-btn" class="btn-primary btn-large" ${!uiState.online.peerConnected ? 'disabled' : ''}>
-          ${uiState.online.peerConnected ? 'Draftı Başlat (İki Tarafta Başlar)' : '2. Oyuncunun Katılması Bekleniyor...'}
+          ${uiState.online.peerConnected ? (uiState.selectedGame === 'guess-who' ? 'Ben Kimim? Başlat (İki Tarafta Başlar)' : 'Draftı Başlat (İki Tarafta Başlar)') : '2. Oyuncunun Katılması Bekleniyor...'}
         </button>
       </div>
     </div>
@@ -1070,6 +1182,17 @@ function renderHostLobby() {
   document.getElementById('host-start-draft-btn').addEventListener('click', () => {
     if (!uiState.online.peerConnected) return;
     const universe = getPlayableUniverse(getUniverseById(uiState.setup.universeId));
+    const validFactions = uiState.setup.selectedFactions;
+    const filteredChars =
+      validFactions.length === 0
+        ? universe.characters
+        : universe.characters.filter((c) => validFactions.includes(c.faction));
+
+    if (uiState.selectedGame === 'guess-who') {
+      startOnlineGuessWho({ ...universe, characters: filteredChars });
+      return;
+    }
+
     startDraftWithAnimation({
       universe,
       player1Name: uiState.setup.player1Name,
@@ -1177,6 +1300,11 @@ function renderJoinRoom() {
               uiState.screen = 'draft';
               render();
             }
+          } else if (msg.type === 'GW_STATE' && msg.view) {
+            uiState.gwGuestView = msg.view;
+            uiState.selectedGame = 'guess-who';
+            uiState.screen = 'guess-who';
+            render();
           }
         },
         onDisconnected: () => {
@@ -1648,6 +1776,340 @@ function setUniverseBackdrop(universeId) {
   document.body.style.setProperty('--universe-bg', `url('${getUniverseBackgroundUrl(universeId)}')`);
 }
 
+function startLocalGuessWho(universe) {
+  uiState.gw = createGuessWhoState({
+    universe,
+    boardSize: uiState.setup.gwBoardSize,
+    player1Name: uiState.setup.player1Name,
+    player2Name: uiState.setup.player2Name,
+    isOnline: false,
+  });
+  uiState.gwUi = { localActivePlayer: 1, hideSecret: true, guessMode: false };
+  uiState.screen = 'guess-who';
+  render();
+}
+
+function startOnlineGuessWho(universe) {
+  uiState.gw = createGuessWhoState({
+    universe,
+    boardSize: uiState.setup.gwBoardSize,
+    player1Name: uiState.setup.player1Name,
+    player2Name: uiState.online.peerName || '2. Oyuncu',
+    isOnline: true,
+  });
+  uiState.gwUi = { localActivePlayer: 1, hideSecret: false, guessMode: false };
+  uiState.screen = 'guess-who';
+  syncGuessWhoHost();
+  render();
+}
+
+function renderGuessWho() {
+  const isGuest = isOnlineMatch() && uiState.online.role === 'guest';
+  const view = isGuest
+    ? uiState.gwGuestView
+    : uiState.gw
+      ? buildGuessWhoPublicForPlayer(
+          uiState.gw,
+          uiState.gw.isOnline ? 1 : uiState.gwUi.localActivePlayer
+        )
+      : null;
+
+  if (!view) {
+    uiState.screen = 'home';
+    render();
+    return;
+  }
+
+  const myId = view.isOnline ? (isGuest ? 2 : 1) : uiState.gwUi.localActivePlayer;
+  const oppId = myId === 1 ? 2 : 1;
+  const myPlayer = view.players[myId];
+  const oppPlayer = view.players[oppId];
+  const mySecretCard = view.mySecretId ? view.board.find((c) => c.id === view.mySecretId) : null;
+  const flippedSet = new Set(view.myFlippedIds || []);
+  const openCount = view.boardSize - flippedSet.size;
+
+  const dispatchGw = (action, payload = {}) => {
+    if (isGuest) {
+      uiState.online.session?.send({ type: 'GW_ACTION', action, ...payload });
+      return;
+    }
+    if (action === 'pick') pickSecretCard(uiState.gw, myId, payload.cardId);
+    else if (action === 'flip') toggleFlipCard(uiState.gw, myId, payload.cardId);
+    else if (action === 'ask') addQuestion(uiState.gw, myId, payload.text);
+    else if (action === 'answer') answerQuestion(uiState.gw, myId, payload.qaId, payload.answer);
+    else if (action === 'guess') makeGuess(uiState.gw, myId, payload.cardId);
+    if (view.isOnline) syncGuessWhoHost();
+    render();
+  };
+
+  let phaseBanner = '';
+  if (view.phase === 'picking') {
+    if (!mySecretCard) {
+      phaseBanner = `<strong>1. Adım:</strong> Tahtadan kendi gizli karakterini seç! (Rakip göremeyecek)`;
+    } else if (!view.oppHasPicked) {
+      phaseBanner = `✅ Gizli kartın seçildi: <strong>${escapeHtml(mySecretCard.name)}</strong>. ${escapeHtml(oppPlayer.name)} seçimi bekleniyor...`;
+    }
+  } else if (view.phase === 'playing') {
+    if (uiState.gwUi.guessMode) {
+      phaseBanner = `🎯 <strong>Tahmin Modu Açık:</strong> ${escapeHtml(oppPlayer.name)} oyuncusunun gizli kartı olduğunu düşündüğün karta tıkla! (Yanlış tahmin oyunu kaybettirir)`;
+    } else {
+      phaseBanner = `Kartlara tıklayarak kapatıp açabilirsin • Açık kartın: <strong>${openCount}/${view.boardSize}</strong> • Rakibin açık kartı: <strong>${view.oppOpenCount}/${view.boardSize}</strong>`;
+    }
+  }
+
+  appEl.innerHTML = `
+    <div class="gw-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <span class="universe-logo-sm">${getUniverseLogoSvg(view.universe.id)}</span>
+          <span class="universe-pill">${escapeHtml(view.universe.name)} • Ben Kimim?</span>
+          <span class="topbar-title">${view.boardSize} Kart${view.isOnline ? ` • 🌐 Oda: ${escapeHtml(uiState.online.code)}` : ' • 🖥️ Aynı Cihaz'}</span>
+        </div>
+        <div class="topbar-actions">
+          ${
+            !view.isOnline && view.phase !== 'finished'
+              ? `<button id="gw-switch-player" class="btn-secondary">Sırayı Değiştir (${escapeHtml(myPlayer.name)})</button>`
+              : ''
+          }
+          ${!isGuest ? '<button id="gw-restart-setup" class="btn-secondary">Kurulum</button>' : ''}
+          <button id="gw-home-btn" class="btn-secondary">${view.isOnline ? 'Odadan Ayrıl' : 'Ana Sayfa'}</button>
+        </div>
+      </header>
+
+      ${uiState.online.error ? `<div class="error-banner" style="margin-bottom: 12px;">${escapeHtml(uiState.online.error)}</div>` : ''}
+
+      ${
+        view.phase === 'finished'
+          ? `
+        <div class="gw-finish-card">
+          <span class="eyebrow">Oyun Bitti</span>
+          <h2>🏆 Kazanan: ${escapeHtml(view.players[view.winnerId].name)}</h2>
+          <p>${escapeHtml(view.winReason)}</p>
+
+          <div class="gw-reveal-grid">
+            ${[1, 2]
+              .map((pid) => {
+                const secCard = view.board.find((c) => c.id === view.revealedSecrets[pid]);
+                return `
+                <div class="gw-reveal-box">
+                  <span class="player-tag">${escapeHtml(view.players[pid].name)} Gizli Kartı</span>
+                  ${secCard ? renderPortraitImg(secCard, 'gw-reveal-img') : ''}
+                  <strong>${escapeHtml(secCard?.name || '?')}</strong>
+                </div>
+              `;
+              })
+              .join('')}
+          </div>
+
+          <div class="topbar-actions" style="justify-content: center; margin-top: 16px;">
+            ${!isGuest ? '<button id="gw-rematch-btn" class="btn-primary">Yeni El Başlat (Yeni Kartlar)</button>' : '<span class="topbar-title">Oda sahibinin yeni el başlatması bekleniyor...</span>'}
+          </div>
+        </div>
+      `
+          : `
+        <div class="gw-hud">
+          <div class="gw-secret-pill">
+            ${
+              mySecretCard
+                ? `
+              ${
+                uiState.gwUi.hideSecret
+                  ? `<div class="gw-secret-hidden">🙈 Gizli Kartın Saklı</div>`
+                  : `
+                ${renderPortraitImg(mySecretCard, 'gw-secret-thumb')}
+                <div>
+                  <span class="player-tag">${escapeHtml(myPlayer.name)} • Gizli Kartın</span>
+                  <strong>${escapeHtml(mySecretCard.name)}</strong>
+                </div>
+              `
+              }
+              <button type="button" id="gw-toggle-secret" class="btn-secondary btn-xs">
+                ${uiState.gwUi.hideSecret ? '👁️ Göster' : '🙈 Gizle'}
+              </button>
+            `
+                : `<span class="hint">Henüz gizli kart seçmedin</span>`
+            }
+          </div>
+
+          <div class="gw-status-banner ${uiState.gwUi.guessMode ? 'guess-active' : ''}">${phaseBanner}</div>
+
+          ${
+            view.phase === 'playing'
+              ? `
+            <button type="button" id="gw-guess-btn" class="${uiState.gwUi.guessMode ? 'btn-secondary' : 'btn-primary'}">
+              ${uiState.gwUi.guessMode ? 'Tahmini İptal Et' : '🎯 Rakibi Tahmin Et'}
+            </button>
+          `
+              : ''
+          }
+        </div>
+
+        <div class="gw-main-layout">
+          <div class="gw-board-grid">
+            ${view.board
+              .map((c) => {
+                const isFlipped = flippedSet.has(c.id);
+                const isMySecret = view.mySecretId === c.id;
+                return `
+                <button
+                  type="button"
+                  class="gw-card ${isFlipped ? 'flipped' : ''} ${isMySecret ? 'my-secret' : ''} ${uiState.gwUi.guessMode ? 'guessable' : ''}"
+                  data-gw-card="${escapeHtml(c.id)}"
+                >
+                  <div class="gw-card-img-wrap">
+                    ${isMySecret && !uiState.gwUi.hideSecret ? '<span class="gw-secret-tag">SENİN KARTIN</span>' : ''}
+                    ${renderPortraitImg(c, 'gw-card-img')}
+                    ${isFlipped ? '<div class="gw-flipped-overlay"><span>ELENDİ</span></div>' : ''}
+                  </div>
+                  <div class="gw-card-name">${escapeHtml(c.name)}</div>
+                </button>
+              `;
+              })
+              .join('')}
+          </div>
+
+          <aside class="panel gw-qa-panel">
+            <h3>Soru – Cevap (Evet / Hayır)</h3>
+            <p class="hint">İster sesli konuşarak kartları kapat, ister buradan yazılı sor.</p>
+            ${
+              view.phase === 'playing'
+                ? `
+              <form id="gw-ask-form" class="gw-ask-form">
+                <input id="gw-ask-input" type="text" maxlength="120" required placeholder="Örn: Gözlüklü mü?" />
+                <button type="submit" class="btn-primary btn-xs">Sor</button>
+              </form>
+            `
+                : ''
+            }
+            <div class="gw-qa-list">
+              ${
+                view.qaList.length === 0
+                  ? '<div class="hint" style="text-align:center; padding: 14px 0;">Henüz soru sorulmadı.</div>'
+                  : view.qaList
+                      .map((q) => {
+                        const isIncoming = q.askerId !== myId && q.answer === null && view.phase === 'playing';
+                        return `
+                        <div class="gw-qa-item">
+                          <div class="gw-qa-q"><strong>${escapeHtml(q.askerName)}:</strong> ${escapeHtml(q.text)}</div>
+                          ${
+                            q.answer
+                              ? `<span class="gw-qa-ans ${q.answer === 'Evet' ? 'yes' : 'no'}">${q.answer}</span>`
+                              : isIncoming
+                                ? `<div class="gw-qa-reply-btns">
+                                    <button type="button" class="btn-yes" data-gw-ans="Evet" data-qa-id="${q.id}">Evet</button>
+                                    <button type="button" class="btn-no" data-gw-ans="Hayır" data-qa-id="${q.id}">Hayır</button>
+                                  </div>`
+                                : `<span class="hint">Yanıt bekleniyor...</span>`
+                          }
+                        </div>
+                      `;
+                      })
+                      .join('')
+              }
+            </div>
+          </aside>
+        </div>
+      `
+      }
+    </div>
+  `;
+
+  document.getElementById('gw-home-btn').addEventListener('click', () => {
+    leaveOnlineSession();
+    uiState.gw = null;
+    uiState.gwGuestView = null;
+    uiState.screen = 'home';
+    render();
+  });
+
+  const restartSetupBtn = document.getElementById('gw-restart-setup');
+  if (restartSetupBtn) {
+    restartSetupBtn.addEventListener('click', () => {
+      leaveOnlineSession();
+      uiState.gw = null;
+      uiState.screen = 'setup';
+      render();
+    });
+  }
+
+  const switchPlayerBtn = document.getElementById('gw-switch-player');
+  if (switchPlayerBtn) {
+    switchPlayerBtn.addEventListener('click', () => {
+      uiState.gwUi.localActivePlayer = uiState.gwUi.localActivePlayer === 1 ? 2 : 1;
+      uiState.gwUi.hideSecret = true;
+      uiState.gwUi.guessMode = false;
+      renderGuessWho();
+    });
+  }
+
+  const toggleSecBtn = document.getElementById('gw-toggle-secret');
+  if (toggleSecBtn) {
+    toggleSecBtn.addEventListener('click', () => {
+      uiState.gwUi.hideSecret = !uiState.gwUi.hideSecret;
+      renderGuessWho();
+    });
+  }
+
+  const guessBtn = document.getElementById('gw-guess-btn');
+  if (guessBtn) {
+    guessBtn.addEventListener('click', () => {
+      uiState.gwUi.guessMode = !uiState.gwUi.guessMode;
+      renderGuessWho();
+    });
+  }
+
+  document.querySelectorAll('[data-gw-card]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const cardId = btn.dataset.gwCard;
+      if (view.phase === 'picking') {
+        dispatchGw('pick', { cardId });
+      } else if (view.phase === 'playing') {
+        if (uiState.gwUi.guessMode) {
+          uiState.gwUi.guessMode = false;
+          dispatchGw('guess', { cardId });
+        } else {
+          dispatchGw('flip', { cardId });
+        }
+      }
+    });
+  });
+
+  const askForm = document.getElementById('gw-ask-form');
+  if (askForm) {
+    askForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('gw-ask-input');
+      const text = input.value.trim();
+      if (text) {
+        dispatchGw('ask', { text });
+      }
+    });
+  }
+
+  document.querySelectorAll('[data-gw-ans]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      dispatchGw('answer', { qaId: btn.dataset.qaId, answer: btn.dataset.gwAns });
+    });
+  });
+
+  const rematchBtn = document.getElementById('gw-rematch-btn');
+  if (rematchBtn) {
+    rematchBtn.addEventListener('click', () => {
+      const universe = getPlayableUniverse(getUniverseById(view.universe.id));
+      const validFactions = uiState.setup.selectedFactions;
+      const filteredChars =
+        validFactions.length === 0
+          ? universe.characters
+          : universe.characters.filter((c) => validFactions.includes(c.faction));
+      if (view.isOnline) {
+        startOnlineGuessWho({ ...universe, characters: filteredChars });
+      } else {
+        startLocalGuessWho({ ...universe, characters: filteredChars });
+      }
+    });
+  }
+}
+
 function render() {
   if (uiState.screen === 'home') {
     setUniverseBackdrop(null);
@@ -1661,6 +2123,13 @@ function render() {
   } else if (uiState.screen === 'host-lobby') {
     setUniverseBackdrop(uiState.setup.universeId);
     renderHostLobby();
+  } else if (uiState.screen === 'guess-who') {
+    const activeGwUni =
+      isOnlineMatch() && uiState.online.role === 'guest'
+        ? uiState.gwGuestView?.universe?.id
+        : uiState.gw?.universe?.id;
+    setUniverseBackdrop(activeGwUni);
+    renderGuessWho();
   } else if (uiState.screen === 'setup' || (!uiState.draft && !uiState.guestSnapshot)) {
     setUniverseBackdrop(uiState.setup.universeId);
     renderSetup();
