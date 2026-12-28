@@ -35,6 +35,16 @@ import {
   pickSecretCard,
   toggleFlipCard,
 } from './guess-who.js';
+import { LEGAL_DOCS, SELLER_INFO } from './legal-pages.js';
+import {
+  PLANS,
+  PAYMENT_PROVIDERS,
+  getCookieConsent,
+  getProStatus,
+  initiateCheckout,
+  setCookieConsent,
+  setProStatus,
+} from './monetization.js';
 
 const appEl = document.getElementById('app');
 
@@ -81,6 +91,9 @@ const uiState = {
     hideSecret: false,
     guessMode: false,
   },
+  legalModalKey: null,
+  checkoutPlanId: null,
+  selectedProviderId: 'iyzico',
   usedIdsByUniverse: {},
   draft: null,
   drawTimers: [],
@@ -374,8 +387,39 @@ function renderHome() {
     uiState.homeFilter === 'Tümü'
       ? UNIVERSES
       : UNIVERSES.filter((u) => u.category === uiState.homeFilter);
+  const totalCards = UNIVERSES.reduce((acc, u) => acc + u.characters.length, 0);
+  const proStatus = getProStatus();
+  const cookieChoice = getCookieConsent();
+  const activeLegalDoc = uiState.legalModalKey ? LEGAL_DOCS[uiState.legalModalKey] : null;
+  const activeCheckoutPlan = uiState.checkoutPlanId ? PLANS.find((p) => p.id === uiState.checkoutPlanId) : null;
 
   appEl.innerHTML = `
+    <nav class="site-nav">
+      <div class="site-nav-inner">
+        <div class="site-brand">
+          <span class="site-brand-icon">⚔️</span>
+          <div>
+            <strong>${escapeHtml(SELLER_INFO.brandName)}</strong>
+            <span class="site-brand-sub">2 Oyunculu Evren Platformu</span>
+          </div>
+        </div>
+        <div class="site-nav-links">
+          <a href="#evrenler-secimi" class="nav-link">Evrenler</a>
+          <a href="#nasil-oynanir" class="nav-link">Nasıl Oynanır?</a>
+          <a href="#pro-paketler" class="nav-link">Pro Paketler</a>
+          <button type="button" class="nav-link nav-btn" data-open-legal="hakkimizda">Hakkımızda</button>
+          <button type="button" class="nav-link nav-btn" data-open-legal="iletisim">İletişim</button>
+        </div>
+        <div class="site-nav-right">
+          ${
+            proStatus.active
+              ? `<span class="pro-badge-pill">👑 Arena Pro Aktif</span>`
+              : `<a href="#pro-paketler" class="btn-primary btn-xs">Pro'ya Geç</a>`
+          }
+        </div>
+      </div>
+    </nav>
+
     <div class="home-shell">
       <header class="home-hero">
         <span class="eyebrow">2 Oyunculu Masa & Strateji Oyunları</span>
@@ -395,16 +439,23 @@ function renderHome() {
           </button>
         </div>
 
-        <div class="filter-row">
-          ${categories
-            .map(
-              (cat) => `
-            <button type="button" class="chip ${uiState.homeFilter === cat ? 'active' : ''}" data-filter="${escapeHtml(cat)}">
-              ${escapeHtml(cat)}
-            </button>
-          `
-            )
-            .join('')}
+        <div class="hero-stats-grid">
+          <div class="hero-stat-card">
+            <strong>${UNIVERSES.length}</strong>
+            <span>Özel Evren</span>
+          </div>
+          <div class="hero-stat-card">
+            <strong>${totalCards.toLocaleString('tr-TR')}+</strong>
+            <span>Görselli Kart</span>
+          </div>
+          <div class="hero-stat-card">
+            <strong>P2P Oda</strong>
+            <span>Üyeliksiz Online</span>
+          </div>
+          <div class="hero-stat-card">
+            <strong>Özel Stüdyo</strong>
+            <span>Kart Ekle & Düzenle</span>
+          </div>
         </div>
 
         <form id="home-join-form" class="home-join-bar">
@@ -419,39 +470,238 @@ function renderHome() {
         </form>
       </header>
 
-      <div class="universe-grid">
-        ${filtered
-          .map((u) => {
-            const playable = getPlayableUniverse(u);
-            const usedCount = getUsedIds(u.id).length;
-            const remaining = Math.max(0, playable.characters.length - usedCount);
-            return `
-            <button type="button" class="universe-card" data-universe="${u.id}" data-pick-universe="${u.id}" style="--card-accent: ${u.accentColor}">
-              <div class="uc-banner" style="background-image: linear-gradient(to bottom, rgba(11,14,20,0.22), rgba(19,24,34,0.96)), url('${getUniverseBackgroundUrl(u.id)}');">
-                <div class="uc-logo">${getUniverseLogoSvg(u.id)}</div>
-                <span class="uc-count">${playable.characters.length} Kart</span>
-              </div>
-              <div class="uc-body">
-                <h3>${escapeHtml(u.name)}</h3>
-                <p>${escapeHtml(u.subtitle)}</p>
-              </div>
-              <div class="uc-footer">
-                <span class="uc-cat">${escapeHtml(u.category)}</span>
-                <div class="uc-actions">
-                  <span class="uc-gallery-link" data-view-gallery="${u.id}" role="button" tabindex="0">Kartları Gör</span>
-                  ${
-                    usedCount > 0
-                      ? `<span class="uc-rem">Kalan: ${remaining}/${playable.characters.length}</span>`
-                      : `<span class="uc-cta">Oyna →</span>`
-                  }
+      <section id="nasil-oynanir" class="info-panels-section">
+        <div class="section-head">
+          <h2>Oyun Modları & Paneller</h2>
+          <p>Tek bir evren seçerek iki farklı oyun modunda arkadaşınla kapışabilir, istersen kartları kendine göre düzenleyebilirsin.</p>
+        </div>
+        <div class="info-panels-grid">
+          <article class="info-panel-card">
+            <div class="info-panel-icon">🔨</div>
+            <h3>Açık Arttırma Draft</h3>
+            <p>Gizli havuzdan 10–12 kart sepete düşer. Sırayla teklif ver, blöf yap, bütçeni dengeli kullan ve en güçlü kadroyu kur.</p>
+            <span class="info-panel-tag">Bütçe & Strateji</span>
+          </article>
+          <article class="info-panel-card">
+            <div class="info-panel-icon">🕵️</div>
+            <h3>Ben Kimim? (Masa Oyunu)</h3>
+            <p>16, 24 veya 32 kartlık tahtadan gizli karakterini seç. Evet/Hayır soruları sor, 3D kartları kapat ve rakibini tahmin et.</p>
+            <span class="info-panel-tag">Çıkarım & 3D Tahta</span>
+          </article>
+          <article class="info-panel-card">
+            <div class="info-panel-icon">🎨</div>
+            <h3>Kart Stüdyosu & Online Oda</h3>
+            <p>Her evrenin kartlarını görüntüle, istemediklerini gizle veya kendi kartını ekle. Oda kodunu paylaşarak uzaktan oyna.</p>
+            <span class="info-panel-tag">Kişiselleştirilebilir</span>
+          </article>
+        </div>
+      </section>
+
+      <section id="evrenler-secimi" class="catalog-section">
+        <div class="section-head">
+          <h2>Evren Kataloğu (${filtered.length})</h2>
+          <div class="filter-row">
+            ${categories
+              .map(
+                (cat) => `
+              <button type="button" class="chip ${uiState.homeFilter === cat ? 'active' : ''}" data-filter="${escapeHtml(cat)}">
+                ${escapeHtml(cat)}
+              </button>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <div class="universe-grid">
+          ${filtered
+            .map((u) => {
+              const playable = getPlayableUniverse(u);
+              const usedCount = getUsedIds(u.id).length;
+              const remaining = Math.max(0, playable.characters.length - usedCount);
+              return `
+              <button type="button" class="universe-card" data-universe="${u.id}" data-pick-universe="${u.id}" style="--card-accent: ${u.accentColor}">
+                <div class="uc-banner" style="background-image: linear-gradient(to bottom, rgba(11,14,20,0.22), rgba(19,24,34,0.96)), url('${getUniverseBackgroundUrl(u.id)}');">
+                  <div class="uc-logo">${getUniverseLogoSvg(u.id)}</div>
+                  <span class="uc-count">${playable.characters.length} Kart</span>
                 </div>
+                <div class="uc-body">
+                  <h3>${escapeHtml(u.name)}</h3>
+                  <p>${escapeHtml(u.subtitle)}</p>
+                </div>
+                <div class="uc-footer">
+                  <span class="uc-cat">${escapeHtml(u.category)}</span>
+                  <div class="uc-actions">
+                    <span class="uc-gallery-link" data-view-gallery="${u.id}" role="button" tabindex="0">Kartları Gör</span>
+                    ${
+                      usedCount > 0
+                        ? `<span class="uc-rem">Kalan: ${remaining}/${playable.characters.length}</span>`
+                        : `<span class="uc-cta">Oyna →</span>`
+                    }
+                  </div>
+                </div>
+              </button>
+            `;
+            })
+            .join('')}
+        </div>
+      </section>
+
+      ${
+        !proStatus.active
+          ? `
+        <div class="ad-slot-banner" aria-label="Sponsorlu Alan">
+          <span class="ad-slot-label">REKLAM / SPONSOR ALANI (Google AdSense Hazır Slot)</span>
+          <p>Ücretsiz sürümde reklam geliri için ayrılmış standart 728×90 / responsive banner alanı. Arena Pro üyeleri bu alanı görmez.</p>
+        </div>
+      `
+          : ''
+      }
+
+      <section id="pro-paketler" class="pricing-section">
+        <div class="section-head">
+          <h2>Paketler & Destekçi Planları</h2>
+          <p>Tüm temel oyunlar ücretsizdir. Reklamsız deneyim ve gelişmiş stüdyo özellikleri için Pro paketlere geçebilirsin.</p>
+        </div>
+
+        <div class="pricing-grid">
+          ${PLANS.map((plan) => {
+            const isCurrent = proStatus.planId === plan.id;
+            return `
+            <div class="pricing-card ${plan.highlight ? 'highlight' : ''}">
+              <div class="pricing-top">
+                <span class="pricing-badge">${escapeHtml(plan.badge)}</span>
+                <h3>${escapeHtml(plan.name)}</h3>
+                <div class="pricing-price">${escapeHtml(plan.priceText)}</div>
+                <div class="pricing-period">${escapeHtml(plan.periodText)}</div>
               </div>
-            </button>
+              <ul class="pricing-features">
+                ${plan.features.map((f) => `<li>✓ ${escapeHtml(f)}</li>`).join('')}
+              </ul>
+              ${
+                plan.id === 'free'
+                  ? `<button type="button" class="btn-secondary" disabled>${isCurrent ? 'Aktif Plan' : 'Temel Plan'}</button>`
+                  : `<button type="button" class="btn-primary" data-buy-plan="${plan.id}">${isCurrent ? 'Aktif (Yeniden İncele)' : 'Paketi Seç & Öde →'}</button>`
+              }
+            </div>
           `;
-          })
-          .join('')}
-      </div>
+          }).join('')}
+        </div>
+
+        <div class="payment-trust-strip">
+          <span>Desteklenen Ödeme Altyapıları:</span>
+          ${PAYMENT_PROVIDERS.map(
+            (p) => `<span class="trust-pill"><strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.badge)})</span>`
+          ).join('')}
+        </div>
+      </section>
     </div>
+
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div class="footer-col">
+          <strong>${escapeHtml(SELLER_INFO.brandName)}</strong>
+          <p class="hint">34 Evren • 2.600+ Kart • Açık Arttırma Draft & Ben Kimim?</p>
+          <p class="hint">İletişim: <a href="mailto:${SELLER_INFO.email}">${SELLER_INFO.email}</a></p>
+        </div>
+        <div class="footer-links-grid">
+          <button type="button" class="footer-link" data-open-legal="hakkimizda">Hakkımızda</button>
+          <button type="button" class="footer-link" data-open-legal="iletisim">İletişim & Künye</button>
+          <button type="button" class="footer-link" data-open-legal="kvkk">KVKK & Gizlilik</button>
+          <button type="button" class="footer-link" data-open-legal="mesafeli-satis">Mesafeli Satış Sözleşmesi</button>
+          <button type="button" class="footer-link" data-open-legal="iade-kosullari">İptal & İade Koşulları</button>
+          <button type="button" class="footer-link" data-open-legal="cerez-politikasi">Çerez Politikası</button>
+        </div>
+        <div class="footer-badges">
+          <span class="pay-badge">🔒 256-Bit SSL</span>
+          <span class="pay-badge">VISA</span>
+          <span class="pay-badge">Mastercard</span>
+          <span class="pay-badge">TROY</span>
+          <span class="pay-badge">iyzico / PayTR</span>
+        </div>
+      </div>
+    </footer>
+
+    ${
+      activeLegalDoc
+        ? `
+      <div class="modal-backdrop" id="legal-modal-backdrop">
+        <div class="modal-card legal-modal">
+          <div class="modal-header">
+            <div>
+              <h2>${escapeHtml(activeLegalDoc.title)}</h2>
+              <p class="hint">${escapeHtml(activeLegalDoc.subtitle)}</p>
+            </div>
+            <button type="button" id="close-legal-modal" class="btn-secondary btn-xs">✕ Kapat</button>
+          </div>
+          <div class="legal-modal-body">${activeLegalDoc.html}</div>
+        </div>
+      </div>
+    `
+        : ''
+    }
+
+    ${
+      activeCheckoutPlan
+        ? `
+      <div class="modal-backdrop" id="checkout-modal-backdrop">
+        <div class="modal-card checkout-modal">
+          <div class="modal-header">
+            <div>
+              <h2>Güvenli Ödeme — ${escapeHtml(activeCheckoutPlan.name)}</h2>
+              <p class="hint">${escapeHtml(activeCheckoutPlan.priceText)} • ${escapeHtml(activeCheckoutPlan.periodText)}</p>
+            </div>
+            <button type="button" id="close-checkout-modal" class="btn-secondary btn-xs">✕ Kapat</button>
+          </div>
+
+          <form id="checkout-form" class="checkout-form">
+            <label class="field-label">Ödeme Altyapısı Seçin</label>
+            <div class="provider-options">
+              ${PAYMENT_PROVIDERS.map(
+                (p) => `
+                <button type="button" class="provider-btn ${uiState.selectedProviderId === p.id ? 'active' : ''}" data-select-provider="${p.id}">
+                  <strong>${escapeHtml(p.name)}</strong>
+                  <span>${escapeHtml(p.desc)}</span>
+                </button>
+              `
+              ).join('')}
+            </div>
+
+            <label class="field-label" for="checkout-email">E-Posta Adresiniz (e-Arşiv Fatura & Erişim)</label>
+            <input id="checkout-email" type="email" required placeholder="ornek@mail.com" />
+
+            <div class="checkout-consents">
+              <label><input type="checkbox" id="chk-preliminary" required /> <button type="button" class="inline-link" data-open-legal="mesafeli-satis">Ön Bilgilendirme Formu</button>'nu okudum ve onaylıyorum.</label>
+              <label><input type="checkbox" id="chk-distance" required /> <button type="button" class="inline-link" data-open-legal="mesafeli-satis">Mesafeli Satış Sözleşmesi</button>'ni kabul ediyorum.</label>
+              <label><input type="checkbox" id="chk-kvkk" required /> <button type="button" class="inline-link" data-open-legal="kvkk">KVKK Aydınlatma Metni</button>'ni okudum.</label>
+              <label><input type="checkbox" id="chk-instant" required /> Dijital içeriğin anında ifasına başlanacağını ve 15/1-ğ maddesi gereği cayma hakkı istisnasını onaylıyorum.</label>
+            </div>
+
+            <div id="checkout-feedback" class="hint"></div>
+
+            <div class="checkout-actions">
+              <button type="submit" class="btn-primary">Ödemeye Geç (${escapeHtml(activeCheckoutPlan.priceText)}) →</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    `
+        : ''
+    }
+
+    ${
+      !cookieChoice
+        ? `
+      <div class="cookie-banner" id="cookie-banner">
+        <p>Deneyiminizi iyileştirmek ve (izninizle) reklam/analitik ölçümü yapmak için çerezler kullanıyoruz. <button type="button" class="inline-link" data-open-legal="cerez-politikasi">Çerez Politikası</button></p>
+        <div class="cookie-actions">
+          <button type="button" id="cookie-essential" class="btn-secondary btn-xs">Sadece Zorunlu</button>
+          <button type="button" id="cookie-accept" class="btn-primary btn-xs">Tümünü Kabul Et</button>
+        </div>
+      </div>
+    `
+        : ''
+    }
   `;
 
   document.querySelectorAll('[data-select-game]').forEach((btn) => {
@@ -507,6 +757,96 @@ function renderHome() {
       render();
     });
   });
+
+  document.querySelectorAll('[data-open-legal]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.legalModalKey = btn.dataset.openLegal;
+      renderHome();
+    });
+  });
+
+  const closeLegalBtn = document.getElementById('close-legal-modal');
+  if (closeLegalBtn) {
+    closeLegalBtn.addEventListener('click', () => {
+      uiState.legalModalKey = null;
+      renderHome();
+    });
+  }
+
+  document.querySelectorAll('[data-buy-plan]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.checkoutPlanId = btn.dataset.buyPlan;
+      renderHome();
+    });
+  });
+
+  const closeCheckoutBtn = document.getElementById('close-checkout-modal');
+  if (closeCheckoutBtn) {
+    closeCheckoutBtn.addEventListener('click', () => {
+      uiState.checkoutPlanId = null;
+      renderHome();
+    });
+  }
+
+  document.querySelectorAll('[data-select-provider]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      uiState.selectedProviderId = btn.dataset.selectProvider;
+      renderHome();
+    });
+  });
+
+  const checkoutForm = document.getElementById('checkout-form');
+  if (checkoutForm) {
+    checkoutForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const buyerEmail = document.getElementById('checkout-email').value.trim();
+      const res = await initiateCheckout({
+        planId: uiState.checkoutPlanId,
+        providerId: uiState.selectedProviderId,
+        buyerEmail,
+        consents: {
+          preliminary: document.getElementById('chk-preliminary').checked,
+          distanceContract: document.getElementById('chk-distance').checked,
+          kvkk: document.getElementById('chk-kvkk').checked,
+          instantDelivery: document.getElementById('chk-instant').checked,
+        },
+      });
+      const fb = document.getElementById('checkout-feedback');
+      if (!res.ok) {
+        fb.textContent = res.error;
+        fb.style.color = '#fca5a5';
+      } else {
+        setProStatus(res.planId);
+        fb.innerHTML = `✅ ${escapeHtml(res.message)} (Önizleme için Pro rozeti tarayıcınızda aktif edildi.)`;
+        fb.style.color = '#86efac';
+      }
+    });
+  }
+
+  const contactForm = document.getElementById('contact-quick-form');
+  if (contactForm) {
+    contactForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('contact-status');
+      statusEl.textContent = `Teşekkürler! Talebiniz hazırlandı — canlı e-posta servisi (Formspree / Netlify Forms) bağlandığında ${SELLER_INFO.email} adresine iletilir.`;
+      statusEl.style.color = '#86efac';
+    });
+  }
+
+  const cookieAccept = document.getElementById('cookie-accept');
+  if (cookieAccept) {
+    cookieAccept.addEventListener('click', () => {
+      setCookieConsent('all');
+      renderHome();
+    });
+  }
+  const cookieEssential = document.getElementById('cookie-essential');
+  if (cookieEssential) {
+    cookieEssential.addEventListener('click', () => {
+      setCookieConsent('essential');
+      renderHome();
+    });
+  }
 }
 
 function renderGallery() {
