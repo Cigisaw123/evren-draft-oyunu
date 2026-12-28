@@ -6,6 +6,7 @@ export const TRIVIA_DIFFICULTIES = [
   { id: 'easy', name: '🟢 Kolay', mult: 1 },
   { id: 'medium', name: '🟡 Orta', mult: 1.5 },
   { id: 'hard', name: '🔴 Uzman', mult: 2 },
+  { id: 'legend', name: '💀 Efsane (Röportaj & Derin Lore)', mult: 3 },
 ];
 
 export const TRIVIA_CATEGORIES = [
@@ -98,6 +99,67 @@ export const STATIC_TRIVIA_QUESTIONS = [
     correctIndex: 0,
     funFact: 'Ancak 1994 Dünya Kupası’nda Krum Snitch’i yakalamasına rağmen İrlanda puan farkıyla kazanmıştı.',
   },
+  // HP Legend (Röportaj, Pottermore & İlk Taslaklar)
+  {
+    id: 'hp-leg-1',
+    category: 'hp',
+    categoryLabel: 'Harry Potter • İlk Taslak',
+    difficulty: 'legend',
+    question: 'J.K. Rowling’in erken dönem taslaklarında Hermione Granger’ın ilk soyadı ne olarak düşünülmüştü?',
+    options: ['Puckle', 'Bumble', 'Snodgrass', 'Fletcher'],
+    correctIndex: 0,
+    funFact: 'Rowling, "Hermione Puckle" ismini fazla sıradan bulup daha ciddi durduğu için "Granger"a çevirmiştir.',
+  },
+  {
+    id: 'hp-leg-2',
+    category: 'hp',
+    categoryLabel: 'Harry Potter • Pottermore',
+    difficulty: 'legend',
+    question: 'Harry’nin dedesi Fleamont Potter, aile servetini 4’e katlayan hangi ürünü icat etmiştir?',
+    options: ['Sleekeazy’nin Saç İksiri', 'Skele-Gro (İskelet Büyütücü)', 'Felix Felicis', 'Amortentia'],
+    correctIndex: 0,
+    funFact: 'Hermione Noel Balosu’nda bu iksiri kullanmıştır; 12. yüzyıldaki Linfred of Stinchcombe ise Skele-Gro’yu bulmuştur.',
+  },
+  {
+    id: 'hp-leg-3',
+    category: 'hp',
+    categoryLabel: 'Harry Potter • Pottermore',
+    difficulty: 'legend',
+    question: 'Rowling’in Wizarding World yazılarında büyücülerin pantolon giymeyi protesto etmek için kurduğu hareketin kısaltması nedir?',
+    options: ['F.A.R.T. (Fresh Air Refreshes Totally)', 'S.P.E.W.', 'R.O.B.E.', 'W.I.Z.A.R.D.'],
+    correctIndex: 0,
+    funFact: 'Büyücüler cübbelerinin altında "sağlıklı bir esinti" istedikleri için pantolona karşı F.A.R.T. hareketini kurmuştur.',
+  },
+  {
+    id: 'hp-leg-4',
+    category: 'hp',
+    categoryLabel: 'Harry Potter • Röportaj',
+    difficulty: 'legend',
+    question: 'J.K. Rowling’in röportajda itiraf ettiğine göre "Melez Prens" hikayesi ilk olarak hangi kitapta yer alacaktı ama çıkarıldı?',
+    options: ['Sırlar Odası (2. Kitap)', 'Ateş Kadehi (4. Kitap)', 'Azkaban Tutsağı (3. Kitap)', 'Zümrüdüanka Yoldaşlığı (5. Kitap)'],
+    correctIndex: 0,
+    funFact: 'Rowling, 2. kitabın zaten çok kalabalıklaştığını görünce bu konsepti 6. kitaba saklamıştır.',
+  },
+  {
+    id: 'hp-leg-5',
+    category: 'hp',
+    categoryLabel: 'Harry Potter • Röportaj',
+    difficulty: 'legend',
+    question: 'J.K. Rowling’in kitap sonrası açıkladığına göre Voldemort’un düşüşünden sonra Dolores Umbridge’in akıbeti ne olmuştur?',
+    options: ['Muggle doğumlulara karşı suçlardan Azkaban’a atılmıştır', 'Yasak Orman’da atadamlarla kalmıştır', 'Sihir Bakanlığı’nda arşiv memuru olmuştur', 'Ülkeden kaçıp Durmstrang’a sığınmıştır'],
+    correctIndex: 0,
+    funFact: 'Kingsley Shacklebolt Sihir Bakanı olduktan sonra Umbridge yargılanıp ömür boyu Azkaban’a gönderilmiştir.',
+  },
+  {
+    id: 'hp-leg-6',
+    category: 'hp',
+    categoryLabel: 'Harry Potter • Pottermore',
+    difficulty: 'legend',
+    question: 'Rowling’in açıklamasına göre 18. yüzyılda Hogwarts’a Muggle sıhhi tesisatı kurulmadan önce büyücüler tuvalet ihtiyacını nasıl giderirdi?',
+    options: ['Oldukları yerde yapıp büyüyle yok ederlerdi', 'İhtiyaç Odası’nı kullanırlardı', 'Yasak Orman’a giderlerdi', 'Baykuşhane kulesini kullanırlardı'],
+    correctIndex: 0,
+    funFact: 'Pottermore’un en çok konuşulan bu paylaşımı, Sırlar Odası’nın girişinin neden tuvalette olduğunu da açıklar.',
+  },
 
   // ===== YÜZÜKLERİN EFENDİSİ (LOTR) =====
   {
@@ -171,6 +233,67 @@ export const STATIC_TRIVIA_QUESTIONS = [
     correctIndex: 0,
     funFact: 'Ben-Hur ve Titanic ile birlikte 11 Oscar kazanan 3 filmden biridir, ancak aday olduğu tüm ödülleri alan tek 11’liktir.',
   },
+  // LOTR Legend (Tolkien Mektupları, Taslaklar & Kamera Arkası)
+  {
+    id: 'lotr-leg-1',
+    category: 'lotr',
+    categoryLabel: 'LOTR • İlk Taslak',
+    difficulty: 'legend',
+    question: 'Tolkien’in erken dönem taslaklarında Aragorn (Yolgezer) nasıl bir karakter olarak yazılmıştı?',
+    options: ['Tahta ayakkabılı, "Trotter" adlı bir Hobbit', 'Gondor’dan sürgün edilmiş bir Elf', 'Moria’dan kaçan bir Cüce', 'Rohan’lı kör bir ozan'],
+    correctIndex: 0,
+    funFact: 'Tolkien ilk taslakta Trotter’ı Mordor’da işkence gördüğü için tahta ayakkabı giyen bir Hobbit olarak kurgulamıştı.',
+  },
+  {
+    id: 'lotr-leg-2',
+    category: 'lotr',
+    categoryLabel: 'LOTR • Tolkien Mektupları',
+    difficulty: 'legend',
+    question: 'Tolkien, Entleri yaratma fikrini Shakespeare’in hangi oyunundaki bir sahneye duyduğu hayal kırıklığından almıştır?',
+    options: ['Macbeth (Birnam Ormanı’nın yürüyüşü)', 'Hamlet', 'Fırtına (The Tempest)', 'Bir Yaz Gecesi Rüyası'],
+    correctIndex: 0,
+    funFact: 'Tolkien, Macbeth’te ağaçların gerçekten yürümemesi üzerine "ağaçlar insanlardan intikam almalı" diyerek Entleri yaratmıştır.',
+  },
+  {
+    id: 'lotr-leg-3',
+    category: 'lotr',
+    categoryLabel: 'LOTR • Kamera Arkası',
+    difficulty: 'legend',
+    question: 'Kralın Dönüşü’nde Gríma, Saruman’ı sırtından bıçakladığında Christopher Lee’nin "bıçaklanan insan çığlık atmaz" diyerek yönetmeni düzeltmesinin sebebi nedir?',
+    options: ['2. Dünya Savaşı’nda İngiliz Özel Harekâtı’nda (SOE) görev yapmış olması', 'Gençliğinde anatomi doktorluğu yapmış olması', 'Tiyatroda 300 kez aynı sahneyi oynaması', 'Eski bir eskrim şampiyonu olması'],
+    correctIndex: 0,
+    funFact: 'Christopher Lee, Peter Jackson’a sırtından bıçaklanan birinin ciğerlerindeki havanın boşalıp sadece hırıltı çıkaracağını söylemiştir.',
+  },
+  {
+    id: 'lotr-leg-4',
+    category: 'lotr',
+    categoryLabel: 'LOTR • Kamera Arkası',
+    difficulty: 'legend',
+    question: 'Yeni Zelanda’daki dağ çekimlerine helikopter korkusu yüzünden tam zırhıyla saatlerce yürüyerek çıkan oyuncu kimdir?',
+    options: ['Sean Bean (Boromir)', 'Viggo Mortensen (Aragorn)', 'Orlando Bloom (Legolas)', 'John Rhys-Davies (Gimli)'],
+    correctIndex: 0,
+    funFact: 'Sean Bean helikoptere binmeyi reddedip Boromir zırhıyla dağlara tırmanırdı.',
+  },
+  {
+    id: 'lotr-leg-5',
+    category: 'lotr',
+    categoryLabel: 'LOTR • Tolkien Mektupları',
+    difficulty: 'legend',
+    question: 'Tolkien, kendisine mektup yazan gerçek hayattaki "Sam Gamgee" adlı İngiliz hayranına şaka yollu kimin mektup yazmamasını umduğunu söylemiştir?',
+    options: ['"S. Gollum"', '"S. Sauron"', '"M. Morgoth"', '"G. Gríma"'],
+    correctIndex: 0,
+    funFact: 'Tolkien mektubunda "Umarım bir gün S. Gollum adında birinden mektup almam" diye espri yapmıştır.',
+  },
+  {
+    id: 'lotr-leg-6',
+    category: 'lotr',
+    categoryLabel: 'LOTR • Kitap Detayı',
+    difficulty: 'legend',
+    question: 'Kitapta Bilbo’nun veda partisi ile Frodo’nun Tek Yüzük’ü alıp Shire’dan ayrılması arasında kaç yıl geçmiştir?',
+    options: ['17 yıl', '6 ay', '3 yıl', '40 yıl'],
+    correctIndex: 0,
+    funFact: 'Filmde birkaç hafta gibi görünse de kitapta Gandalf Yüzük’ün sırrını araştırırken 17 yıl geçer.',
+  },
 
   // ===== MARVEL EVRENİ =====
   {
@@ -222,6 +345,67 @@ export const STATIC_TRIVIA_QUESTIONS = [
     options: ['Sokovia Anlaşması', 'Wakanda Paktı', 'Asgard Protokolü', 'New York Mutabakatı'],
     correctIndex: 0,
     funFact: 'Age of Ultron’daki Sokovia yıkımının ardından BM tarafından gündeme getirilmiştir.',
+  },
+  // Marvel Legend (Röportajlar, Sahte Senaryolar & Kamera Arkası)
+  {
+    id: 'mar-leg-1',
+    category: 'marvel',
+    categoryLabel: 'Marvel • Russo Röportajı',
+    difficulty: 'legend',
+    question: 'Infinity War çekimlerinde spoiler sızıntısını önlemek için Mark Ruffalo’ya verilen sahte senaryoda hangi sahne çekilmiştir?',
+    options: ['Bruce Banner’ın sahte düğün sahnesi', 'Hulk’un Asgard kralı olması', 'Thanos’un Dünya’da emekli olması', 'Tony Stark’ın emeklilik partisi'],
+    correctIndex: 0,
+    funFact: 'Tom Holland’a ise hiç senaryo verilmemiş, sadece kiminle dövüşeceği o an söylenmiştir.',
+  },
+  {
+    id: 'mar-leg-2',
+    category: 'marvel',
+    categoryLabel: 'Marvel • James Gunn Röportajı',
+    difficulty: 'legend',
+    question: 'Guardians of the Galaxy çekimlerinde Vin Diesel’e diğer oyunculardan farklı olarak nasıl bir gizli senaryo verilmiştir?',
+    options: ['Her "I am Groot" repliğinin yanında gerçek İngilizce anlamının yazdığı senaryo', 'Sadece ses efektlerinden oluşan bir ses dosyası', 'İsveççe yazılmış bir taslak', 'Hiç senaryo verilmeden doğaçlama'],
+    correctIndex: 0,
+    funFact: 'James Gunn, Vin Diesel’in tonlamayı doğru verebilmesi için her "I am Groot"un gerçek anlamını özel olarak çevirmiştir.',
+  },
+  {
+    id: 'mar-leg-3',
+    category: 'marvel',
+    categoryLabel: 'Marvel • Kamera Arkası',
+    difficulty: 'legend',
+    question: 'James Gunn’ın başta Star-Lord seçmelerine almayı reddettiği, ancak kast direktörü Sarah Halley Finn’in gizlice seçme yaptırdığı oyuncu kimdir?',
+    options: ['Chris Pratt', 'Bradley Cooper', 'Dave Bautista', 'Lee Pace'],
+    correctIndex: 0,
+    funFact: 'Gunn, Pratt’i Parks and Recreation’daki kilolu/komedi rolü yüzünden istememişti ama 30 saniyelik seçmede fikri tamamen değişti.',
+  },
+  {
+    id: 'mar-leg-4',
+    category: 'marvel',
+    categoryLabel: 'Marvel • Kamera Arkası',
+    difficulty: 'legend',
+    question: 'Rocket Raccoon’un yüz ifadeleri ve davranışları için James Gunn’ın kırmızı halıya bile çıkardığı gerçek rakunun adı nedir?',
+    options: ['Oreo', 'Bandit', 'Milo', 'Cosmo'],
+    correctIndex: 0,
+    funFact: 'Oreo adlı rakun, ilk filmin tüm animasyon ekibine referans model olarak kullanılmıştır.',
+  },
+  {
+    id: 'mar-leg-5',
+    category: 'marvel',
+    categoryLabel: 'Marvel • Kevin Feige',
+    difficulty: 'legend',
+    question: 'Civil War sırasında Russo Kardeşler’in ayrılma noktasına gelmesine neden olan ve Kevin Feige’nin dağıttığı yapı hangisidir?',
+    options: ['Isaac Perlmutter liderliğindeki Marvel Creative Committee', 'Sony Pictures Denetim Kurulu', 'Disney Animasyon Konseyi', 'Fox X-Men Danışma Masası'],
+    correctIndex: 0,
+    funFact: 'Feige, Marvel Studios’u doğrudan Disney’e bağlayarak Creative Committee’nin müdahalesini sonlandırmıştır.',
+  },
+  {
+    id: 'mar-leg-6',
+    category: 'marvel',
+    categoryLabel: 'Marvel • Röportaj',
+    difficulty: 'legend',
+    question: 'Yeni Superman David Corenswet, Guardians of the Galaxy Vol. 3 için hangi rolün seçmesine girip "berbat oldu, göndermeyin" demiştir?',
+    options: ['Adam Warlock', 'High Evolutionary', 'Star-Lord dublörü', 'Kraglin'],
+    correctIndex: 0,
+    funFact: 'Rolü daha sonra Will Poulter almış, Corenswet ise James Gunn’ın yeni Superman’i olmuştur.',
   },
 
   // ===== DC EVRENİ =====
@@ -585,7 +769,7 @@ export function buildTriviaDeck({ categoryId = 'all', difficulty = 'mixed', univ
   }
 
   if (difficulty === 'mixed') {
-    const order = { easy: 0, medium: 1, hard: 2 };
+    const order = { easy: 0, medium: 1, hard: 2, legend: 3 };
     const sliced = pool.slice(0, count);
     return sliced.sort((a, b) => (order[a.difficulty || 'medium'] ?? 1) - (order[b.difficulty || 'medium'] ?? 1));
   }

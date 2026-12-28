@@ -3097,7 +3097,7 @@ function renderTrivia() {
           <div class="tr-badges-row">
             <span class="tr-cat-badge">${escapeHtml(q.categoryLabel || 'Genel Kültür')}</span>
             <span class="tr-diff-badge diff-${escapeHtml(q.difficulty || 'medium')}">
-              ${q.difficulty === 'hard' ? '🔴 Uzman (2x)' : q.difficulty === 'easy' ? '🟢 Kolay (1x)' : '🟡 Orta (1.5x)'}
+              ${q.difficulty === 'legend' ? '💀 Efsane (3x)' : q.difficulty === 'hard' ? '🔴 Uzman (2x)' : q.difficulty === 'easy' ? '🟢 Kolay (1x)' : '🟡 Orta (1.5x)'}
             </span>
             ${q.type === 'odd_one_out' ? '<span class="tr-type-badge">🎭 Sahtekarı Bul</span>' : q.type === 'tf' ? '<span class="tr-type-badge">⚡ Doğru / Yanlış</span>' : ''}
           </div>

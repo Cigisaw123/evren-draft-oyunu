@@ -2679,6 +2679,7 @@ body[data-universe] .summary-card {
 .tr-diff-badge.diff-easy { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
 .tr-diff-badge.diff-medium { border-color: rgba(234, 179, 8, 0.45); color: #fde68a; }
 .tr-diff-badge.diff-hard { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; }
+.tr-diff-badge.diff-legend { border-color: rgba(168, 85, 247, 0.7); background: rgba(168, 85, 247, 0.16); color: #e9d5ff; }
 
 .tr-opt-thumb {
   width: 44px;

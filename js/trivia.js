@@ -144,7 +144,7 @@ export function resolveTriviaRound(state) {
   if (!q) return state;
 
   const correctIdx = q.correctIndex;
-  const diffMult = q.difficulty === 'hard' ? 2 : q.difficulty === 'medium' ? 1.5 : 1;
+  const diffMult = q.difficulty === 'legend' ? 3 : q.difficulty === 'hard' ? 2 : q.difficulty === 'medium' ? 1.5 : 1;
 
   state.players.forEach((p) => {
     p.lastDelta = 0;
