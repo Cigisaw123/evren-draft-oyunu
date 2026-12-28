@@ -36,7 +36,7 @@ import {
   pickSecretCard,
   toggleFlipCard,
 } from './guess-who.js';
-import { TRIVIA_CATEGORIES } from './trivia-data.js';
+import { TRIVIA_CATEGORIES, TRIVIA_DIFFICULTIES } from './trivia-data.js';
 import {
   TRIVIA_MODES,
   createTriviaState,
@@ -108,6 +108,7 @@ const uiState = {
   triviaSetup: {
     mode: 'speed',
     categoryId: 'all',
+    difficulty: 'mixed',
     questionCount: 10,
     playerCount: 2,
     playerNames: ['1. Yarışmacı', '2. Yarışmacı', '3. Yarışmacı', '4. Yarışmacı'],
@@ -2664,6 +2665,19 @@ function renderTriviaSetup() {
           </div>
         </div>
 
+        <div class="field-group">
+          <label class="field-label">Zorluk Seviyesi</label>
+          <div class="pill-group">
+            ${TRIVIA_DIFFICULTIES.map(
+              (d) => `
+              <button type="button" class="pill-btn ${s.difficulty === d.id ? 'active' : ''}" data-tr-diff="${d.id}">
+                ${escapeHtml(d.name)}${d.mult > 1 ? ` (${d.mult}x Puan)` : ''}
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
+
         <div class="setup-row-2">
           <div class="field-group">
             <label class="field-label">Oynama Şekli</label>
@@ -2755,6 +2769,13 @@ function renderTriviaSetup() {
     });
   });
 
+  document.querySelectorAll('[data-tr-diff]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.difficulty = b.dataset.trDiff;
+      renderTriviaSetup();
+    });
+  });
+
   document.querySelectorAll('[data-tr-play]').forEach((b) => {
     b.addEventListener('click', () => {
       s.playMode = b.dataset.trPlay;
@@ -2798,6 +2819,7 @@ function renderTriviaSetup() {
       uiState.trivia = createTriviaState({
         mode: s.mode,
         categoryId: s.categoryId,
+        difficulty: s.difficulty,
         questionCount: s.questionCount,
         players,
         universes: UNIVERSES,
@@ -2899,6 +2921,7 @@ function renderTriviaLobby() {
     uiState.trivia = createTriviaState({
       mode: s.mode,
       categoryId: s.categoryId,
+      difficulty: s.difficulty,
       questionCount: s.questionCount,
       players: allPlayers,
       universes: UNIVERSES,
@@ -3071,7 +3094,13 @@ function renderTrivia() {
             ? ''
             : `
         <div class="panel trivia-question-card">
-          <div class="tr-cat-badge">${escapeHtml(q.categoryLabel || 'Genel Kültür')}</div>
+          <div class="tr-badges-row">
+            <span class="tr-cat-badge">${escapeHtml(q.categoryLabel || 'Genel Kültür')}</span>
+            <span class="tr-diff-badge diff-${escapeHtml(q.difficulty || 'medium')}">
+              ${q.difficulty === 'hard' ? '🔴 Uzman (2x)' : q.difficulty === 'easy' ? '🟢 Kolay (1x)' : '🟡 Orta (1.5x)'}
+            </span>
+            ${q.type === 'odd_one_out' ? '<span class="tr-type-badge">🎭 Sahtekarı Bul</span>' : q.type === 'tf' ? '<span class="tr-type-badge">⚡ Doğru / Yanlış</span>' : ''}
+          </div>
 
           ${
             state.phase === 'wager'
@@ -3135,6 +3164,7 @@ function renderTrivia() {
                     (opt, idx) => `
                   <button type="button" class="tr-opt-btn opt-${idx}" data-tr-opt="${idx}">
                     <span class="tr-opt-letter">${['A', 'B', 'C', 'D'][idx]}</span>
+                    ${q.optionImages?.[idx] ? `<img src="${escapeHtml(q.optionImages[idx])}" alt="" class="tr-opt-thumb" />` : ''}
                     <span>${escapeHtml(opt)}</span>
                   </button>
                 `
@@ -3151,6 +3181,7 @@ function renderTrivia() {
                     (opt, idx) => `
                   <div class="tr-opt-btn opt-${idx} ${idx === q.correctIndex ? 'correct' : 'dimmed'}">
                     <span class="tr-opt-letter">${['A', 'B', 'C', 'D'][idx]}</span>
+                    ${q.optionImages?.[idx] ? `<img src="${escapeHtml(q.optionImages[idx])}" alt="" class="tr-opt-thumb" />` : ''}
                     <span>${escapeHtml(opt)}</span>
                   </div>
                 `

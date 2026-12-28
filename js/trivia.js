@@ -35,17 +35,19 @@ export const TRIVIA_MODES = [
 export function createTriviaState({
   mode = 'speed',
   categoryId = 'all',
+  difficulty = 'mixed',
   questionCount = 10,
   players = [], // Array<{ id, name, isHost }>
   universes = [],
   isOnline = false,
 }) {
-  const deck = buildTriviaDeck({ categoryId, universes, count: questionCount });
+  const deck = buildTriviaDeck({ categoryId, difficulty, universes, count: questionCount });
   const startScore = mode === 'wager' || mode === 'bidding' ? 500 : 0;
 
   return {
     mode,
     categoryId,
+    difficulty,
     isOnline,
     phase: mode === 'wager' ? 'wager' : mode === 'bidding' ? 'bidding' : 'question', // 'wager' | 'bidding' | 'question' | 'reveal' | 'finished'
     roundIndex: 0,
@@ -142,6 +144,7 @@ export function resolveTriviaRound(state) {
   if (!q) return state;
 
   const correctIdx = q.correctIndex;
+  const diffMult = q.difficulty === 'hard' ? 2 : q.difficulty === 'medium' ? 1.5 : 1;
 
   state.players.forEach((p) => {
     p.lastDelta = 0;
@@ -151,7 +154,7 @@ export function resolveTriviaRound(state) {
       if (p.id !== state.activeBidderId) return;
       const isRight = p.answerIndex === correctIdx;
       if (isRight) {
-        const reward = 250 + state.highestBid;
+        const reward = Math.round(250 * diffMult) + state.highestBid;
         p.score += reward;
         p.lastDelta = reward;
         p.streak += 1;
@@ -180,7 +183,7 @@ export function resolveTriviaRound(state) {
       }
     } else if (state.mode === 'survival') {
       if (isRight) {
-        const pts = 150 + p.streak * 50;
+        const pts = Math.round((150 + p.streak * 50) * diffMult);
         p.score += pts;
         p.lastDelta = pts;
         p.streak += 1;
@@ -195,7 +198,7 @@ export function resolveTriviaRound(state) {
       if (isRight) {
         const elapsedSec = Math.max(0, ((p.answeredAt || Date.now()) - state.roundStartedAt) / 1000);
         const speedBonus = Math.max(0, Math.round(100 - elapsedSec * 5));
-        const mult = p.streak >= 2 ? 1.5 : 1;
+        const mult = (p.streak >= 2 ? 1.5 : 1) * diffMult;
         const pts = Math.round((100 + speedBonus) * mult);
         p.score += pts;
         p.lastDelta = pts;
