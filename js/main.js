@@ -22,6 +22,7 @@ import {
 import {
   buildInviteUrl,
   buildPublicSnapshot,
+  createMultiRoomSession,
   createRoomSession,
   generateRoomCode,
   normalizeRoomCode,
@@ -35,6 +36,16 @@ import {
   pickSecretCard,
   toggleFlipCard,
 } from './guess-who.js';
+import { TRIVIA_CATEGORIES } from './trivia-data.js';
+import {
+  TRIVIA_MODES,
+  createTriviaState,
+  getCurrentTriviaQuestion,
+  nextTriviaRound,
+  submitTriviaAnswer,
+  submitTriviaBid,
+  submitTriviaWager,
+} from './trivia.js';
 import { LEGAL_DOCS, SELLER_INFO } from './legal-pages.js';
 import {
   PLANS,
@@ -94,6 +105,28 @@ const uiState = {
   legalModalKey: null,
   checkoutPlanId: null,
   selectedProviderId: 'iyzico',
+  triviaSetup: {
+    mode: 'speed',
+    categoryId: 'all',
+    questionCount: 10,
+    playerCount: 2,
+    playerNames: ['1. Yarışmacı', '2. Yarışmacı', '3. Yarışmacı', '4. Yarışmacı'],
+    playMode: 'local', // 'local' | 'online'
+    joinCode: '',
+    guestName: 'Oyuncu',
+    error: '',
+  },
+  trivia: null,
+  triviaGuestView: null,
+  triviaOnline: {
+    session: null,
+    role: null,
+    code: '',
+    myPlayerId: 'p1',
+    peers: [],
+    error: '',
+  },
+  triviaLocalTurn: 0,
   usedIdsByUniverse: {},
   draft: null,
   drawTimers: [],
@@ -422,12 +455,20 @@ function renderHome() {
 
     <div class="home-shell">
       <header class="home-hero">
-        <span class="eyebrow">2 Oyunculu Masa & Strateji Oyunları</span>
-        <h1>${uiState.selectedGame === 'guess-who' ? 'Ben Kimim? — Evren Seç' : 'Açık Arttırma Draft — Evren Seç'}</h1>
+        <span class="eyebrow">2–4 Oyunculu Masa, Strateji & Bilgi Oyunları</span>
+        <h1>${
+          uiState.selectedGame === 'guess-who'
+            ? 'Ben Kimim? — Evren Seç'
+            : uiState.selectedGame === 'trivia'
+              ? 'Bilgi Yarışması Arena (2–4 Kişi)'
+              : 'Açık Arttırma Draft — Evren Seç'
+        }</h1>
         <p>${
           uiState.selectedGame === 'guess-who'
             ? '24 kartlık tahtadan kendi gizli karakterini seç, Evet/Hayır soruları sorarak rakibin gizli kartını ilk sen bul!'
-            : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
+            : uiState.selectedGame === 'trivia'
+              ? 'Hız & Seri, Bahis & Blöf, Teklif Savaşı veya Hayatta Kalma modlarında 2–4 kişi aynı anda yarışın!'
+              : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
         }</p>
 
         <div class="game-switcher">
@@ -435,9 +476,23 @@ function renderHome() {
             🔨 Açık Arttırma Draft
           </button>
           <button type="button" class="game-tab ${uiState.selectedGame === 'guess-who' ? 'active' : ''}" data-select-game="guess-who">
-            🕵️ Ben Kimim? (Masa Oyunu)
+            🕵️ Ben Kimim?
+          </button>
+          <button type="button" class="game-tab ${uiState.selectedGame === 'trivia' ? 'active' : ''}" data-select-game="trivia">
+            🧠 Bilgi Yarışması (2–4 Kişi)
           </button>
         </div>
+
+        ${
+          uiState.selectedGame === 'trivia'
+            ? `
+          <div class="trivia-hero-cta">
+            <button type="button" id="open-trivia-setup-btn" class="btn-primary">🧠 2–4 Kişilik Yarışma Kur →</button>
+            <button type="button" id="open-trivia-join-btn" class="btn-secondary">🔗 Oda Koduyla Katıl</button>
+          </div>
+        `
+            : ''
+        }
 
         <div class="hero-stats-grid">
           <div class="hero-stat-card">
@@ -493,6 +548,12 @@ function renderHome() {
             <h3>Kart Stüdyosu & Online Oda</h3>
             <p>Her evrenin kartlarını görüntüle, istemediklerini gizle veya kendi kartını ekle. Oda kodunu paylaşarak uzaktan oyna.</p>
             <span class="info-panel-tag">Kişiselleştirilebilir</span>
+          </article>
+          <article class="info-panel-card">
+            <div class="info-panel-icon">🧠</div>
+            <h3>Bilgi Yarışması (2–4 Kişi)</h3>
+            <p>Hız & Seri, Bahis & Blöf, Teklif Savaşı ve Hayatta Kalma konseptleriyle 8 kategoride + görselli evren sorularıyla yarış!</p>
+            <span class="info-panel-tag">4 Farklı Konsept</span>
           </article>
         </div>
       </section>
@@ -713,6 +774,23 @@ function renderHome() {
       renderHome();
     });
   });
+
+  const openTriviaSetupBtn = document.getElementById('open-trivia-setup-btn');
+  if (openTriviaSetupBtn) {
+    openTriviaSetupBtn.addEventListener('click', () => {
+      uiState.screen = 'trivia-setup';
+      render();
+    });
+  }
+
+  const openTriviaJoinBtn = document.getElementById('open-trivia-join-btn');
+  if (openTriviaJoinBtn) {
+    openTriviaJoinBtn.addEventListener('click', () => {
+      uiState.triviaOnline.error = '';
+      uiState.screen = 'trivia-join';
+      render();
+    });
+  }
 
   document.querySelectorAll('[data-filter]').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -2523,10 +2601,629 @@ function renderGuessWho() {
   }
 }
 
+function leaveTriviaOnlineSession() {
+  if (uiState.triviaOnline.session) {
+    uiState.triviaOnline.session.destroy();
+    uiState.triviaOnline.session = null;
+  }
+  uiState.triviaOnline.role = null;
+  uiState.triviaOnline.code = '';
+  uiState.triviaOnline.peers = [];
+  uiState.triviaOnline.error = '';
+}
+
+function syncTriviaHost() {
+  if (!uiState.triviaOnline.session || uiState.triviaOnline.role !== 'host' || !uiState.trivia) return;
+  uiState.triviaOnline.session.broadcast({
+    type: 'TRIVIA_STATE',
+    state: uiState.trivia,
+  });
+}
+
+function renderTriviaSetup() {
+  const s = uiState.triviaSetup;
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="tr-back-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">🧠 Bilgi Yarışması (2–4 Kişi)</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="tr-go-join" class="btn-secondary">Oda Koduyla Katıl →</button>
+        </div>
+      </header>
+
+      <section class="panel setup-panel">
+        <h2>Yarışma Konseptini & Kuralları Seç</h2>
+
+        <div class="field-group">
+          <label class="field-label">Yarışma Konsepti</label>
+          <div class="trivia-mode-grid">
+            ${TRIVIA_MODES.map(
+              (m) => `
+              <button type="button" class="trivia-mode-card ${s.mode === m.id ? 'active' : ''}" data-tr-mode="${m.id}">
+                <strong>${escapeHtml(m.name)}</strong>
+                <span>${escapeHtml(m.desc)}</span>
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Kategori</label>
+          <div class="filter-row" style="justify-content:flex-start;">
+            ${TRIVIA_CATEGORIES.map(
+              (c) => `
+              <button type="button" class="chip ${s.categoryId === c.id ? 'active' : ''}" data-tr-cat="${c.id}">
+                ${c.icon} ${escapeHtml(c.name)}
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="setup-row-2">
+          <div class="field-group">
+            <label class="field-label">Oynama Şekli</label>
+            <div class="pill-group">
+              <button type="button" class="pill-btn ${s.playMode === 'local' ? 'active' : ''}" data-tr-play="local">📱 Aynı Cihazda (2–4 Kişi)</button>
+              <button type="button" class="pill-btn ${s.playMode === 'online' ? 'active' : ''}" data-tr-play="online">🌐 Online Oda (2–4 Kişi)</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Soru Sayısı</label>
+            <div class="pill-group">
+              ${[6, 10, 14]
+                .map(
+                  (cnt) => `
+                <button type="button" class="pill-btn ${s.questionCount === cnt ? 'active' : ''}" data-tr-qcount="${cnt}">${cnt} Soru</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+
+        ${
+          s.playMode === 'local'
+            ? `
+          <div class="field-group">
+            <label class="field-label">Yarışmacı Sayısı</label>
+            <div class="pill-group">
+              ${[2, 3, 4]
+                .map(
+                  (n) => `
+                <button type="button" class="pill-btn ${s.playerCount === n ? 'active' : ''}" data-tr-pcount="${n}">${n} Kişi</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+          <div class="trivia-names-grid">
+            ${Array.from({ length: s.playerCount }, (_, i) => `
+              <div>
+                <label class="field-label">${i + 1}. Yarışmacı</label>
+                <input type="text" class="tr-pname-input" data-pidx="${i}" value="${escapeHtml(s.playerNames[i])}" maxlength="20" />
+              </div>
+            `).join('')}
+          </div>
+        `
+            : `
+          <div class="field-group">
+            <label class="field-label">Oda Sahibi Adın</label>
+            <input type="text" id="tr-host-name" value="${escapeHtml(s.playerNames[0])}" maxlength="20" />
+          </div>
+        `
+        }
+
+        ${s.error ? `<div class="error-banner">${escapeHtml(s.error)}</div>` : ''}
+
+        <div class="setup-actions">
+          <button type="button" id="tr-start-btn" class="btn-primary btn-lg">
+            ${s.playMode === 'online' ? '🌐 Online Oda Kur (2–4 Kişi) →' : '🚀 Yarışmayı Başlat →'}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('tr-back-home').addEventListener('click', () => {
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('tr-go-join').addEventListener('click', () => {
+    uiState.triviaOnline.error = '';
+    uiState.screen = 'trivia-join';
+    render();
+  });
+
+  document.querySelectorAll('[data-tr-mode]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.mode = b.dataset.trMode;
+      renderTriviaSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-tr-cat]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.categoryId = b.dataset.trCat;
+      renderTriviaSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-tr-play]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playMode = b.dataset.trPlay;
+      renderTriviaSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-tr-qcount]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.questionCount = Number(b.dataset.trQcount);
+      renderTriviaSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-tr-pcount]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playerCount = Number(b.dataset.trPcount);
+      renderTriviaSetup();
+    });
+  });
+
+  document.querySelectorAll('.tr-pname-input').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      s.playerNames[Number(inp.dataset.pidx)] = inp.value;
+    });
+  });
+
+  const hostInp = document.getElementById('tr-host-name');
+  if (hostInp) {
+    hostInp.addEventListener('input', () => {
+      s.playerNames[0] = hostInp.value;
+    });
+  }
+
+  document.getElementById('tr-start-btn').addEventListener('click', () => {
+    if (s.playMode === 'local') {
+      const players = Array.from({ length: s.playerCount }, (_, i) => ({
+        id: `p${i + 1}`,
+        name: s.playerNames[i] || `${i + 1}. Yarışmacı`,
+      }));
+      uiState.trivia = createTriviaState({
+        mode: s.mode,
+        categoryId: s.categoryId,
+        questionCount: s.questionCount,
+        players,
+        universes: UNIVERSES,
+        isOnline: false,
+      });
+      uiState.triviaLocalTurn = 0;
+      uiState.screen = 'trivia';
+      render();
+    } else {
+      leaveTriviaOnlineSession();
+      const code = generateRoomCode();
+      uiState.triviaOnline.role = 'host';
+      uiState.triviaOnline.code = code;
+      uiState.triviaOnline.myPlayerId = 'p1';
+      uiState.triviaOnline.peers = [];
+      uiState.triviaOnline.session = createMultiRoomSession({
+        role: 'host',
+        code,
+        maxGuests: 3,
+        onReady: () => {
+          if (uiState.screen === 'trivia-lobby') renderTriviaLobby();
+        },
+        onPeersChanged: (list) => {
+          uiState.triviaOnline.peers = list;
+          if (uiState.screen === 'trivia-lobby') renderTriviaLobby();
+        },
+        onMessage: (msg, _peerId, playerId) => {
+          if (msg?.type === 'TRIVIA_ACTION' && uiState.trivia) {
+            if (msg.action === 'wager') submitTriviaWager(uiState.trivia, playerId, msg.amount);
+            else if (msg.action === 'bid') submitTriviaBid(uiState.trivia, playerId, msg.amount);
+            else if (msg.action === 'answer') submitTriviaAnswer(uiState.trivia, playerId, msg.optionIndex);
+            syncTriviaHost();
+            renderTrivia();
+          }
+        },
+        onError: (err) => {
+          uiState.triviaOnline.error = err;
+          if (uiState.screen === 'trivia-lobby') renderTriviaLobby();
+        },
+      });
+      uiState.screen = 'trivia-lobby';
+      render();
+    }
+  });
+}
+
+function renderTriviaLobby() {
+  const s = uiState.triviaSetup;
+  const o = uiState.triviaOnline;
+  const modeInfo = TRIVIA_MODES.find((m) => m.id === s.mode);
+  const allPlayers = [
+    { id: 'p1', name: s.playerNames[0] || 'Oda Sahibi (Sen)' },
+    ...o.peers.map((p) => ({ id: p.playerId, name: p.name })),
+  ];
+
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="trl-cancel" class="btn-secondary">← İptal Et</button>
+          <span class="universe-pill">🧠 Online Bilgi Yarışması Lobisi</span>
+        </div>
+      </header>
+      <section class="panel setup-panel" style="text-align:center;">
+        <h2>Oda Kodu: <span style="color:#fde68a; letter-spacing:0.12em;">${escapeHtml(o.code)}</span></h2>
+        <p class="hint">Konsept: <strong>${escapeHtml(modeInfo?.name || s.mode)}</strong> • En fazla 4 oyuncu katılabilir.</p>
+
+        <div class="trivia-lobby-players">
+          ${allPlayers
+            .map(
+              (p, i) => `
+            <div class="trivia-lobby-pill">
+              <strong>${i + 1}. ${escapeHtml(p.name)}</strong>
+              <span>Hazır</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+
+        ${o.error ? `<div class="error-banner">${escapeHtml(o.error)}</div>` : ''}
+
+        <div class="setup-actions" style="justify-content:center; margin-top:18px;">
+          <button type="button" id="trl-start" class="btn-primary btn-lg" ${allPlayers.length < 2 ? 'disabled' : ''}>
+            ${allPlayers.length < 2 ? 'En az 1 arkadaşının katılması bekleniyor...' : `🚀 ${allPlayers.length} Kişiyle Yarışmayı Başlat →`}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('trl-cancel').addEventListener('click', () => {
+    leaveTriviaOnlineSession();
+    uiState.screen = 'trivia-setup';
+    render();
+  });
+
+  document.getElementById('trl-start').addEventListener('click', () => {
+    uiState.trivia = createTriviaState({
+      mode: s.mode,
+      categoryId: s.categoryId,
+      questionCount: s.questionCount,
+      players: allPlayers,
+      universes: UNIVERSES,
+      isOnline: true,
+    });
+    syncTriviaHost();
+    uiState.screen = 'trivia';
+    render();
+  });
+}
+
+function renderTriviaJoin() {
+  const s = uiState.triviaSetup;
+  const o = uiState.triviaOnline;
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="trj-back" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">🧠 Online Bilgi Yarışmasına Katıl</span>
+        </div>
+      </header>
+      <section class="panel setup-panel">
+        <h2>Oda Koduyla Katıl</h2>
+        <form id="trj-form" class="checkout-form">
+          <label class="field-label">Oda Kodu</label>
+          <input type="text" id="trj-code" maxlength="6" required placeholder="Örn: K7M2" value="${escapeHtml(s.joinCode)}" />
+          <label class="field-label">Yarışmacı Adın</label>
+          <input type="text" id="trj-name" maxlength="20" required value="${escapeHtml(s.guestName)}" />
+          ${o.error ? `<div class="error-banner">${escapeHtml(o.error)}</div>` : ''}
+          <button type="submit" class="btn-primary">Odaya Bağlan →</button>
+        </form>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('trj-back').addEventListener('click', () => {
+    leaveTriviaOnlineSession();
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('trj-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    leaveTriviaOnlineSession();
+    const code = normalizeRoomCode(document.getElementById('trj-code').value);
+    const name = document.getElementById('trj-name').value.trim() || 'Oyuncu';
+    s.joinCode = code;
+    s.guestName = name;
+    o.role = 'guest';
+    o.code = code;
+    o.session = createMultiRoomSession({
+      role: 'guest',
+      code,
+      guestName: name,
+      onMessage: (msg) => {
+        if (msg?.type === 'MULTI_WELCOME') {
+          o.myPlayerId = msg.playerId;
+        } else if (msg?.type === 'TRIVIA_STATE') {
+          uiState.triviaGuestView = msg.state;
+          uiState.screen = 'trivia';
+          render();
+        } else if (msg?.type === 'MULTI_FULL') {
+          o.error = 'Bu oda dolu (maksimum 4 oyuncu).';
+          renderTriviaJoin();
+        }
+      },
+      onError: (err) => {
+        o.error = err;
+        renderTriviaJoin();
+      },
+    });
+  });
+}
+
+function renderTrivia() {
+  const isGuest = uiState.triviaOnline.role === 'guest';
+  const state = isGuest ? uiState.triviaGuestView : uiState.trivia;
+  if (!state) {
+    uiState.screen = 'home';
+    render();
+    return;
+  }
+
+  const q = getCurrentTriviaQuestion(state);
+  const modeInfo = TRIVIA_MODES.find((m) => m.id === state.mode);
+
+  // Determine active local or online player
+  let myPlayerId = uiState.triviaOnline.myPlayerId;
+  if (!state.isOnline) {
+    const alive = state.players.filter((p) => !p.eliminated);
+    let activeP = null;
+    if (state.phase === 'wager') activeP = alive.find((p) => p.wager === null);
+    else if (state.phase === 'bidding') activeP = alive.find((p) => p.bid === null);
+    else if (state.phase === 'question') {
+      activeP =
+        state.mode === 'bidding'
+          ? state.players.find((p) => p.id === state.activeBidderId)
+          : alive.find((p) => p.answerIndex === null);
+    }
+    myPlayerId = activeP ? activeP.id : state.players[0].id;
+  }
+
+  const myPlayer = state.players.find((p) => p.id === myPlayerId);
+
+  const dispatchTrivia = (action, payload = {}) => {
+    if (isGuest) {
+      uiState.triviaOnline.session?.send({ type: 'TRIVIA_ACTION', action, ...payload });
+      return;
+    }
+    if (action === 'wager') submitTriviaWager(uiState.trivia, myPlayerId, payload.amount);
+    else if (action === 'bid') submitTriviaBid(uiState.trivia, myPlayerId, payload.amount);
+    else if (action === 'answer') submitTriviaAnswer(uiState.trivia, myPlayerId, payload.optionIndex);
+    else if (action === 'next') nextTriviaRound(uiState.trivia);
+    if (state.isOnline) syncTriviaHost();
+    render();
+  };
+
+  const sortedPlayers = [...state.players].sort((a, b) => b.score - a.score);
+
+  appEl.innerHTML = `
+    <div class="trivia-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="tr-exit-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">${escapeHtml(modeInfo?.name || 'Bilgi Yarışması')}</span>
+          <span class="topbar-title">Soru ${state.roundIndex + 1} / ${state.deck.length}</span>
+        </div>
+      </header>
+
+      <div class="trivia-scoreboard">
+        ${state.players
+          .map((p) => {
+            const isTurn = p.id === myPlayerId && (state.phase === 'wager' || state.phase === 'bidding' || state.phase === 'question');
+            return `
+            <div class="trivia-player-pill ${isTurn ? 'active' : ''} ${p.eliminated ? 'eliminated' : ''}">
+              <div class="tr-p-name">${escapeHtml(p.name)} ${p.streak >= 2 ? `<span class="streak-tag">🔥x${p.streak}</span>` : ''}</div>
+              <div class="tr-p-score">${p.score} puan ${state.mode === 'survival' ? `• ${'❤️'.repeat(p.lives)}${'🖤'.repeat(3 - p.lives)}` : ''}</div>
+              ${p.lastDelta !== 0 && state.phase === 'reveal' ? `<span class="tr-delta ${p.lastDelta > 0 ? 'pos' : 'neg'}">${p.lastDelta > 0 ? '+' : ''}${p.lastDelta}</span>` : ''}
+            </div>
+          `;
+          })
+          .join('')}
+      </div>
+
+      ${
+        state.phase === 'finished'
+          ? `
+        <div class="panel trivia-finish-card">
+          <h2>🏆 Yarışma Bitti!</h2>
+          <p class="hint">Kazanan: <strong>${escapeHtml(sortedPlayers[0]?.name || '')}</strong> (${sortedPlayers[0]?.score || 0} puan)</p>
+          <div class="trivia-podium">
+            ${sortedPlayers
+              .map(
+                (p, idx) => `
+              <div class="podium-row">
+                <span>#${idx + 1} ${escapeHtml(p.name)}</span>
+                <strong>${p.score} puan</strong>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+          <div class="setup-actions" style="justify-content:center;">
+            ${!isGuest ? '<button type="button" id="tr-play-again" class="btn-primary">Yeni Yarışma Kur</button>' : ''}
+          </div>
+        </div>
+      `
+          : !q
+            ? ''
+            : `
+        <div class="panel trivia-question-card">
+          <div class="tr-cat-badge">${escapeHtml(q.categoryLabel || 'Genel Kültür')}</div>
+
+          ${
+            state.phase === 'wager'
+              ? `
+            <h2>💰 Bahis Zamanı — ${escapeHtml(myPlayer?.name || '')}</h2>
+            <p class="hint">Soru kategorisi: <strong>${escapeHtml(q.categoryLabel)}</strong>. Soruyu görmeden ne kadar bahis koyuyorsun?</p>
+            ${
+              myPlayer?.wager !== null
+                ? `<div class="waiting-turn-banner">Bahsin kilitlendi (${myPlayer.wager} puan). Diğer oyuncular bekleniyor...</div>`
+                : `
+              <div class="pill-group" style="justify-content:center;">
+                ${[50, 100, 250, Math.max(100, myPlayer?.score || 100)]
+                  .filter((v, i, a) => a.indexOf(v) === i)
+                  .map(
+                    (amt) => `
+                  <button type="button" class="btn-secondary" data-tr-wager="${amt}">${amt === myPlayer?.score && amt > 250 ? `All-In (${amt})` : `${amt} Puan`}</button>
+                `
+                  )
+                  .join('')}
+              </div>
+            `
+            }
+          `
+              : state.phase === 'bidding'
+                ? `
+            <h2>🔨 İhale Teklifi — ${escapeHtml(myPlayer?.name || '')}</h2>
+            <p class="hint">Kategori: <strong>${escapeHtml(q.categoryLabel)}</strong>. Bu soruyu tek başına cevaplama hakkı için kaç puan teklif ediyorsun?</p>
+            ${
+              myPlayer?.bid !== null
+                ? `<div class="waiting-turn-banner">Teklifin kilitlendi (${myPlayer.bid} puan). Diğer oyuncular bekleniyor...</div>`
+                : `
+              <div class="pill-group" style="justify-content:center;">
+                ${[0, 50, 150, 300]
+                  .filter((v) => v <= Math.max(50, myPlayer?.score || 0))
+                  .map(
+                    (amt) => `
+                  <button type="button" class="btn-secondary" data-tr-bid="${amt}">${amt === 0 ? 'Pas (0)' : `${amt} Puan Teklif`}</button>
+                `
+                  )
+                  .join('')}
+              </div>
+            `
+            }
+          `
+                : `
+            ${q.image ? `<div class="tr-q-img-wrap"><img src="${escapeHtml(q.image)}" alt="Soru Görseli" class="tr-q-img" /></div>` : ''}
+            <h2 class="tr-q-text">${escapeHtml(q.question)}</h2>
+            ${
+              state.mode === 'bidding' && state.phase === 'question'
+                ? `<p class="hint">İhaleyi kazanan: <strong>${escapeHtml(state.players.find((p) => p.id === state.activeBidderId)?.name || '')}</strong> (${state.highestBid} puan)</p>`
+                : ''
+            }
+
+            ${
+              state.phase === 'question' && !myPlayer?.eliminated && myPlayer?.answerIndex === null && (state.mode !== 'bidding' || state.activeBidderId === myPlayerId)
+                ? `
+              <p class="hint" style="margin-bottom:8px;">Cevap sırası: <strong>${escapeHtml(myPlayer?.name || '')}</strong></p>
+              <div class="trivia-options-grid">
+                ${q.options
+                  .map(
+                    (opt, idx) => `
+                  <button type="button" class="tr-opt-btn opt-${idx}" data-tr-opt="${idx}">
+                    <span class="tr-opt-letter">${['A', 'B', 'C', 'D'][idx]}</span>
+                    <span>${escapeHtml(opt)}</span>
+                  </button>
+                `
+                  )
+                  .join('')}
+              </div>
+            `
+                : state.phase === 'question'
+                  ? `<div class="waiting-turn-banner">Cevabın alındı! Diğer oyuncuların cevaplaması bekleniyor...</div>`
+                  : `
+              <div class="trivia-options-grid">
+                ${q.options
+                  .map(
+                    (opt, idx) => `
+                  <div class="tr-opt-btn opt-${idx} ${idx === q.correctIndex ? 'correct' : 'dimmed'}">
+                    <span class="tr-opt-letter">${['A', 'B', 'C', 'D'][idx]}</span>
+                    <span>${escapeHtml(opt)}</span>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+              <div class="tr-reveal-box">
+                <strong>${escapeHtml(state.lastSummary)}</strong>
+                ${q.funFact ? `<p class="hint">${escapeHtml(q.funFact)}</p>` : ''}
+                ${!isGuest ? '<button type="button" id="tr-next-round" class="btn-primary">Sonraki Soru →</button>' : '<span class="hint">Oda sahibinin sonraki soruya geçmesi bekleniyor...</span>'}
+              </div>
+            `
+            }
+          `
+          }
+        </div>
+      `
+      }
+    </div>
+  `;
+
+  document.getElementById('tr-exit-home').addEventListener('click', () => {
+    leaveTriviaOnlineSession();
+    uiState.trivia = null;
+    uiState.triviaGuestView = null;
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.querySelectorAll('[data-tr-wager]').forEach((b) => {
+    b.addEventListener('click', () => dispatchTrivia('wager', { amount: Number(b.dataset.trWager) }));
+  });
+
+  document.querySelectorAll('[data-tr-bid]').forEach((b) => {
+    b.addEventListener('click', () => dispatchTrivia('bid', { amount: Number(b.dataset.trBid) }));
+  });
+
+  document.querySelectorAll('[data-tr-opt]').forEach((b) => {
+    b.addEventListener('click', () => dispatchTrivia('answer', { optionIndex: Number(b.dataset.trOpt) }));
+  });
+
+  const nextBtn = document.getElementById('tr-next-round');
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => dispatchTrivia('next'));
+  }
+
+  const playAgainBtn = document.getElementById('tr-play-again');
+  if (playAgainBtn) {
+    playAgainBtn.addEventListener('click', () => {
+      leaveTriviaOnlineSession();
+      uiState.trivia = null;
+      uiState.screen = 'trivia-setup';
+      render();
+    });
+  }
+}
+
 function render() {
   if (uiState.screen === 'home') {
     setUniverseBackdrop(null);
     renderHome();
+  } else if (uiState.screen === 'trivia-setup') {
+    setUniverseBackdrop(null);
+    renderTriviaSetup();
+  } else if (uiState.screen === 'trivia-lobby') {
+    setUniverseBackdrop(null);
+    renderTriviaLobby();
+  } else if (uiState.screen === 'trivia-join') {
+    setUniverseBackdrop(null);
+    renderTriviaJoin();
+  } else if (uiState.screen === 'trivia') {
+    setUniverseBackdrop(null);
+    renderTrivia();
   } else if (uiState.screen === 'gallery') {
     setUniverseBackdrop(uiState.gallery.universeId);
     renderGallery();
