@@ -1,6 +1,7 @@
 /**
- * Bil ve Fethet & Kareli Defter için Tematik Harita Arka Planları ve Bölge İllüstrasyonları
+ * Bil ve Fethet & Kareli Defter için Tematik Harita Arka Planları ve Bölge Görselleri
  */
+import { REGION_IMAGES } from './region-images.js';
 
 export function getThemeMapBackdrop(themeId) {
   if (themeId === 'hp' || themeId === 'hp_world') return 'assets/backgrounds/harry-potter.jpg';
@@ -11,14 +12,22 @@ export function getThemeMapBackdrop(themeId) {
   return null;
 }
 
+export function getRegionPhotoUrl(regionName) {
+  return REGION_IMAGES[regionName] || null;
+}
+
 function makeSvg(inner, stroke = '#fde68a', fill = 'rgba(253,230,138,0.22)') {
   return `<svg viewBox="0 0 80 80" class="bf-landmark-svg" aria-hidden="true">${inner.replaceAll('__S__', stroke).replaceAll('__F__', fill)}</svg>`;
 }
 
 /**
- * Bölge adına özgü, o bölgeyi doğrudan anımsatan vektörel silüet / amblem döndürür.
+ * Bölge adına özgü gerçek fotoğrafı (veya yedek vektörel amblemi) döndürür.
  */
 export function getRegionLandmarkSvg(regionName) {
+  const photo = getRegionPhotoUrl(regionName);
+  if (photo) {
+    return `<img src="${photo}" alt="${String(regionName || '').replace(/"/g, '&quot;')}" class="bf-region-photo" loading="lazy" />`;
+  }
   const n = String(regionName || '').toLowerCase();
 
   // Türkiye & Anadolu

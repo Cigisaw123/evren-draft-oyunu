@@ -3186,3 +3186,14 @@ body[data-universe] .summary-card {
   opacity: 0.72;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
 }
+
+.bf-region-photo {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  object-fit: cover;
+  opacity: 0.88;
+  border: 2px solid rgba(253, 230, 138, 0.62);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.72);
+  background: rgba(15, 23, 42, 0.7);
+}
