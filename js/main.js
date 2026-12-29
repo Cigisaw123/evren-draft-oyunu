@@ -3476,7 +3476,7 @@ function renderNotebookSetup() {
       <header class="topbar">
         <div class="topbar-brand">
           <button type="button" id="nb-back-home" class="btn-secondary">← Ana Sayfa</button>
-          <span class="universe-pill">${escapeHtml(state.themeName || '📓 Kareli Defter: Ülke Savaşı')}</span>
+          <span class="universe-pill">📓 Kareli Defter: Ülke Savaşı</span>
         </div>
         <div class="topbar-actions">
           <button type="button" id="nb-go-join" class="btn-secondary">Oda Koduyla Katıl →</button>
@@ -3931,7 +3931,7 @@ function renderNotebook() {
                           data-nb-owner="${escapeHtml(cell.ownerId)}"
                           title="${escapeHtml(vis.name)}"
                           style="
-                            background:${isSelectedClaim ? (d?.winnerId.startsWith('p') ? getOwnerVisual(d.winnerId).color.bg : 'rgba(148,163,184,0.45)') : vis.bg};
+                            background:${isSelectedClaim ? (d?.winnerId.startsWith('p') ? getOwnerVisual(d.winnerId).color.bg : 'rgba(148,163,184,0.45)') : vis.color.bg};
                             border-top: ${topSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
                             border-left: ${leftSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
                             border-right: ${rightSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
