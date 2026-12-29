@@ -61,6 +61,13 @@ import {
   startAttack,
   toggleClaimCell,
 } from './notebook-war.js';
+import {
+  SONGPOP_PLAYLISTS,
+  createSongPopState,
+  getCurrentSongPopRound,
+  nextSongPopRound,
+  submitSongPopAnswer,
+} from './songpop.js';
 import { LEGAL_DOCS, SELLER_INFO } from './legal-pages.js';
 import {
   PLANS,
@@ -120,6 +127,29 @@ const uiState = {
   legalModalKey: null,
   checkoutPlanId: null,
   selectedProviderId: 'iyzico',
+  spSetup: {
+    playlistId: 'yerli_Pop',
+    questionType: 'mixed',
+    roundCount: 8,
+    playerCount: 2,
+    playerNames: ['1. Yarışmacı', '2. Yarışmacı', '3. Yarışmacı', '4. Yarışmacı'],
+    playMode: 'local',
+    joinCode: '',
+    guestName: 'Oyuncu',
+    error: '',
+  },
+  sp: null,
+  spGuestView: null,
+  spOnline: {
+    session: null,
+    role: null,
+    code: '',
+    myPlayerId: 'p1',
+    peers: [],
+    error: '',
+  },
+  spAudio: null,
+  spAudioRoundId: null,
   triviaSetup: {
     mode: 'speed',
     categoryId: 'all',
@@ -502,7 +532,9 @@ function renderHome() {
               ? 'Bilgi Yarışması Arena (2–4 Kişi)'
               : uiState.selectedGame === 'notebook'
                 ? 'Kareli Defter: Ülke Savaşı (2–4 Kişi)'
-                : 'Açık Arttırma Draft — Evren Seç'
+                : uiState.selectedGame === 'songpop'
+                  ? 'Melodi Kapışması — SongPop (2–4 Kişi)'
+                  : 'Açık Arttırma Draft — Evren Seç'
         }</h1>
         <p>${
           uiState.selectedGame === 'guess-who'
@@ -511,7 +543,9 @@ function renderHome() {
               ? 'Hız & Seri, Bahis & Blöf, Teklif Savaşı veya Hayatta Kalma modlarında 2–4 kişi aynı anda yarışın!'
               : uiState.selectedGame === 'notebook'
                 ? 'Kareli defterde ülkeler çizili, rastgele kitap sayfası aç ve birler basamağıyla toprak fethet! Lise efsanesi şimdi dijital.'
-                : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
+                : uiState.selectedGame === 'songpop'
+                  ? '30 saniyelik şarkı önizlemesini dinle, şarkıyı veya sanatçıyı ilk bilen sen ol! Yerli & Yabancı tüm türlerde 250+ şarkılık listeler.'
+                  : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
         }</p>
 
         <div class="game-switcher">
@@ -526,6 +560,9 @@ function renderHome() {
           </button>
           <button type="button" class="game-tab ${uiState.selectedGame === 'notebook' ? 'active' : ''}" data-select-game="notebook">
             📓 Kareli Defter Savaşı
+          </button>
+          <button type="button" class="game-tab ${uiState.selectedGame === 'songpop' ? 'active' : ''}" data-select-game="songpop">
+            🎵 Melodi Kapışması (SongPop)
           </button>
         </div>
 
@@ -544,7 +581,14 @@ function renderHome() {
             <button type="button" id="open-nb-join-btn" class="btn-secondary">🔗 Oda Koduyla Katıl</button>
           </div>
         `
-              : ''
+              : uiState.selectedGame === 'songpop'
+                ? `
+          <div class="trivia-hero-cta">
+            <button type="button" id="open-sp-setup-btn" class="btn-primary">🎵 Melodi Kapışması Kur (2–4 Kişi) →</button>
+            <button type="button" id="open-sp-join-btn" class="btn-secondary">🔗 Oda Koduyla Katıl</button>
+          </div>
+        `
+                : ''
         }
 
         <div class="hero-stats-grid">
@@ -613,6 +657,12 @@ function renderHome() {
             <h3>Kareli Defter: Ülke Savaşı</h3>
             <p>Lise klasiği! Kareli haritada ülkeni seç, komşuna savaş aç, rastgele kitap sayfasının birler basamağıyla kare fethet.</p>
             <span class="info-panel-tag">2–4 Kişi • Nostalji</span>
+          </article>
+          <article class="info-panel-card">
+            <div class="info-panel-icon">🎵</div>
+            <h3>Melodi Kapışması (SongPop)</h3>
+            <p>30 saniyelik resmi ses önizlemelerini dinle, şarkıyı veya sanatçıyı rakiplerinden önce bil ve seri bonusu kap!</p>
+            <span class="info-panel-tag">Sesli Müzik Yarışı</span>
           </article>
         </div>
       </section>
@@ -864,6 +914,23 @@ function renderHome() {
     openNbJoinBtn.addEventListener('click', () => {
       uiState.nbOnline.error = '';
       uiState.screen = 'nb-join';
+      render();
+    });
+  }
+
+  const openSpSetupBtn = document.getElementById('open-sp-setup-btn');
+  if (openSpSetupBtn) {
+    openSpSetupBtn.addEventListener('click', () => {
+      uiState.screen = 'sp-setup';
+      render();
+    });
+  }
+
+  const openSpJoinBtn = document.getElementById('open-sp-join-btn');
+  if (openSpJoinBtn) {
+    openSpJoinBtn.addEventListener('click', () => {
+      uiState.spOnline.error = '';
+      uiState.screen = 'sp-join';
       render();
     });
   }
@@ -4005,10 +4072,635 @@ function renderNotebook() {
   }
 }
 
+function stopSongPopAudio() {
+  if (uiState.spAudio) {
+    try {
+      uiState.spAudio.pause();
+      uiState.spAudio.src = '';
+    } catch {
+      // ignore
+    }
+    uiState.spAudio = null;
+  }
+  uiState.spAudioRoundId = null;
+}
+
+function leaveSongPopOnlineSession() {
+  stopSongPopAudio();
+  if (uiState.spOnline.session) {
+    uiState.spOnline.session.destroy();
+    uiState.spOnline.session = null;
+  }
+  uiState.spOnline.role = null;
+  uiState.spOnline.code = '';
+  uiState.spOnline.peers = [];
+  uiState.spOnline.error = '';
+}
+
+function syncSongPopHost() {
+  if (!uiState.spOnline.session || uiState.spOnline.role !== 'host' || !uiState.sp) return;
+  uiState.spOnline.session.broadcast({
+    type: 'SP_STATE',
+    state: uiState.sp,
+  });
+}
+
+async function resolveAndPlaySongPopRound(round, audioEl, statusEl) {
+  if (!round || !audioEl) return;
+  let previewUrl = round.previewUrl;
+  if (!previewUrl) {
+    if (statusEl) statusEl.textContent = 'Ses önizlemesi aranıyor...';
+    try {
+      const term = `${round.artistName} ${round.trackName}`.trim();
+      const res = await fetch(
+        `https://itunes.apple.com/search?term=${encodeURIComponent(term)}&entity=song&limit=1&country=${round.countryCode || 'TR'}`
+      );
+      const data = await res.json();
+      previewUrl = data.results?.[0]?.previewUrl || null;
+      if (previewUrl) round.previewUrl = previewUrl;
+    } catch {
+      previewUrl = null;
+    }
+  }
+  if (!previewUrl) {
+    if (statusEl) statusEl.textContent = 'Bu parça için ses önizlemesi bulunamadı (kapak/albüm ipucuyla tahmin edebilirsin).';
+    return;
+  }
+  if (audioEl.src !== previewUrl) {
+    audioEl.src = previewUrl;
+  }
+  try {
+    await audioEl.play();
+    if (statusEl) statusEl.textContent = '🔊 Şarkı çalıyor — ilk bilen ekstra hız puanı alır!';
+  } catch {
+    if (statusEl) statusEl.textContent = 'Tarayıcı otomatik sesi engelledi — başlatmak için "▶ Şarkıyı Çal" butonuna bas.';
+  }
+}
+
+function renderSongPopSetup() {
+  const s = uiState.spSetup;
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="sp-back-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">🎵 Melodi Kapışması (SongPop)</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="sp-go-join" class="btn-secondary">Oda Koduyla Katıl →</button>
+        </div>
+      </header>
+
+      <section class="panel setup-panel">
+        <h2>Çalma Listesi & Kurallar</h2>
+        <p class="hint">30 saniyelik resmi ses önizlemeleri çalar; şarkı adını veya sanatçıyı rakiplerinden hızlı tahmin et!</p>
+
+        <div class="field-group">
+          <label class="field-label">Çalma Listesi (Kategori)</label>
+          <div class="filter-row" style="justify-content:flex-start;">
+            ${SONGPOP_PLAYLISTS.map(
+              (pl) => `
+              <button type="button" class="chip ${s.playlistId === pl.id ? 'active' : ''}" data-sp-pl="${pl.id}">
+                ${escapeHtml(pl.name)}
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="setup-row-2">
+          <div class="field-group">
+            <label class="field-label">Soru Türü</label>
+            <div class="pill-group">
+              <button type="button" class="pill-btn ${s.questionType === 'mixed' ? 'active' : ''}" data-sp-qtype="mixed">🎲 Karışık</button>
+              <button type="button" class="pill-btn ${s.questionType === 'song' ? 'active' : ''}" data-sp-qtype="song">🎵 Şarkı Adı</button>
+              <button type="button" class="pill-btn ${s.questionType === 'artist' ? 'active' : ''}" data-sp-qtype="artist">🎤 Sanatçı</button>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Tur Sayısı</label>
+            <div class="pill-group">
+              ${[5, 8, 12]
+                .map(
+                  (cnt) => `
+                <button type="button" class="pill-btn ${s.roundCount === cnt ? 'active' : ''}" data-sp-rcount="${cnt}">${cnt} Şarkı</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Oynama Şekli</label>
+          <div class="pill-group">
+            <button type="button" class="pill-btn ${s.playMode === 'local' ? 'active' : ''}" data-sp-play="local">📱 Aynı Cihazda (2–4 Kişi)</button>
+            <button type="button" class="pill-btn ${s.playMode === 'online' ? 'active' : ''}" data-sp-play="online">🌐 Online Oda (2–4 Kişi)</button>
+          </div>
+        </div>
+
+        ${
+          s.playMode === 'local'
+            ? `
+          <div class="field-group">
+            <label class="field-label">Yarışmacı Sayısı</label>
+            <div class="pill-group">
+              ${[2, 3, 4]
+                .map(
+                  (n) => `
+                <button type="button" class="pill-btn ${s.playerCount === n ? 'active' : ''}" data-sp-pcount="${n}">${n} Kişi</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+          <div class="trivia-names-grid">
+            ${Array.from({ length: s.playerCount }, (_, i) => `
+              <div>
+                <label class="field-label">${i + 1}. Yarışmacı</label>
+                <input type="text" class="sp-pname-input" data-pidx="${i}" value="${escapeHtml(s.playerNames[i])}" maxlength="20" />
+              </div>
+            `).join('')}
+          </div>
+        `
+            : `
+          <div class="field-group">
+            <label class="field-label">Oda Sahibi Adın</label>
+            <input type="text" id="sp-host-name" value="${escapeHtml(s.playerNames[0])}" maxlength="20" />
+          </div>
+        `
+        }
+
+        <div class="setup-actions">
+          <button type="button" id="sp-start-btn" class="btn-primary btn-lg">
+            ${s.playMode === 'online' ? '🌐 Online Oda Kur (2–4 Kişi) →' : '🎧 Yarışmayı Başlat →'}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('sp-back-home').addEventListener('click', () => {
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('sp-go-join').addEventListener('click', () => {
+    uiState.spOnline.error = '';
+    uiState.screen = 'sp-join';
+    render();
+  });
+
+  document.querySelectorAll('[data-sp-pl]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playlistId = b.dataset.spPl;
+      renderSongPopSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-sp-qtype]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.questionType = b.dataset.spQtype;
+      renderSongPopSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-sp-rcount]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.roundCount = Number(b.dataset.spRcount);
+      renderSongPopSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-sp-play]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playMode = b.dataset.spPlay;
+      renderSongPopSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-sp-pcount]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playerCount = Number(b.dataset.spPcount);
+      renderSongPopSetup();
+    });
+  });
+
+  document.querySelectorAll('.sp-pname-input').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      s.playerNames[Number(inp.dataset.pidx)] = inp.value;
+    });
+  });
+
+  const hostInp = document.getElementById('sp-host-name');
+  if (hostInp) {
+    hostInp.addEventListener('input', () => {
+      s.playerNames[0] = hostInp.value;
+    });
+  }
+
+  document.getElementById('sp-start-btn').addEventListener('click', () => {
+    const yerliUniverse = getPlayableUniverse(getUniverseById('yerli-sarkilar'));
+    const yabanciUniverse = getPlayableUniverse(getUniverseById('yabanci-sarkilar'));
+
+    if (s.playMode === 'local') {
+      const players = Array.from({ length: s.playerCount }, (_, i) => ({
+        id: `p${i + 1}`,
+        name: s.playerNames[i] || `${i + 1}. Yarışmacı`,
+      }));
+      uiState.sp = createSongPopState({
+        playlistId: s.playlistId,
+        questionType: s.questionType,
+        roundCount: s.roundCount,
+        players,
+        yerliUniverse,
+        yabanciUniverse,
+        isOnline: false,
+      });
+      uiState.screen = 'songpop';
+      render();
+    } else {
+      leaveSongPopOnlineSession();
+      const code = generateRoomCode();
+      uiState.spOnline.role = 'host';
+      uiState.spOnline.code = code;
+      uiState.spOnline.myPlayerId = 'p1';
+      uiState.spOnline.peers = [];
+      uiState.spOnline.session = createMultiRoomSession({
+        role: 'host',
+        code,
+        maxGuests: 3,
+        onReady: () => {
+          if (uiState.screen === 'sp-lobby') renderSongPopLobby();
+        },
+        onPeersChanged: (list) => {
+          uiState.spOnline.peers = list;
+          if (uiState.screen === 'sp-lobby') renderSongPopLobby();
+        },
+        onMessage: (msg, _peerId, playerId) => {
+          if (msg?.type === 'SP_ACTION' && uiState.sp) {
+            if (msg.action === 'answer') submitSongPopAnswer(uiState.sp, playerId, msg.optionIndex);
+            syncSongPopHost();
+            renderSongPop();
+          }
+        },
+        onError: (err) => {
+          uiState.spOnline.error = err;
+          if (uiState.screen === 'sp-lobby') renderSongPopLobby();
+        },
+      });
+      uiState.screen = 'sp-lobby';
+      render();
+    }
+  });
+}
+
+function renderSongPopLobby() {
+  const s = uiState.spSetup;
+  const o = uiState.spOnline;
+  const allPlayers = [
+    { id: 'p1', name: s.playerNames[0] || 'Oda Sahibi (Sen)' },
+    ...o.peers.map((p) => ({ id: p.playerId, name: p.name })),
+  ];
+
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="spl-cancel" class="btn-secondary">← İptal Et</button>
+          <span class="universe-pill">🎵 Melodi Kapışması Lobisi</span>
+        </div>
+      </header>
+      <section class="panel setup-panel" style="text-align:center;">
+        <h2>Oda Kodu: <span style="color:#fde68a; letter-spacing:0.12em;">${escapeHtml(o.code)}</span></h2>
+        <p class="hint">2–4 kişi katılabilir.</p>
+        <div class="trivia-lobby-players">
+          ${allPlayers
+            .map(
+              (p, i) => `
+            <div class="trivia-lobby-pill">
+              <strong>${i + 1}. ${escapeHtml(p.name)}</strong>
+              <span>Hazır</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+        ${o.error ? `<div class="error-banner">${escapeHtml(o.error)}</div>` : ''}
+        <div class="setup-actions" style="justify-content:center; margin-top:18px;">
+          <button type="button" id="spl-start" class="btn-primary btn-lg" ${allPlayers.length < 2 ? 'disabled' : ''}>
+            ${allPlayers.length < 2 ? 'En az 1 arkadaşın bekleniyor...' : `🎧 ${allPlayers.length} Kişiyle Başlat →`}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('spl-cancel').addEventListener('click', () => {
+    leaveSongPopOnlineSession();
+    uiState.screen = 'sp-setup';
+    render();
+  });
+
+  document.getElementById('spl-start').addEventListener('click', () => {
+    const yerliUniverse = getPlayableUniverse(getUniverseById('yerli-sarkilar'));
+    const yabanciUniverse = getPlayableUniverse(getUniverseById('yabanci-sarkilar'));
+    uiState.sp = createSongPopState({
+      playlistId: s.playlistId,
+      questionType: s.questionType,
+      roundCount: s.roundCount,
+      players: allPlayers,
+      yerliUniverse,
+      yabanciUniverse,
+      isOnline: true,
+    });
+    syncSongPopHost();
+    uiState.screen = 'songpop';
+    render();
+  });
+}
+
+function renderSongPopJoin() {
+  const s = uiState.spSetup;
+  const o = uiState.spOnline;
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="spj-back" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">🎵 Melodi Kapışmasına Katıl</span>
+        </div>
+      </header>
+      <section class="panel setup-panel">
+        <h2>Oda Koduyla Katıl</h2>
+        <form id="spj-form" class="checkout-form">
+          <label class="field-label">Oda Kodu</label>
+          <input type="text" id="spj-code" maxlength="6" required placeholder="Örn: K7M2" value="${escapeHtml(s.joinCode)}" />
+          <label class="field-label">Yarışmacı Adın</label>
+          <input type="text" id="spj-name" maxlength="20" required value="${escapeHtml(s.guestName)}" />
+          ${o.error ? `<div class="error-banner">${escapeHtml(o.error)}</div>` : ''}
+          <button type="submit" class="btn-primary">Odaya Bağlan →</button>
+        </form>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('spj-back').addEventListener('click', () => {
+    leaveSongPopOnlineSession();
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('spj-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    leaveSongPopOnlineSession();
+    const code = normalizeRoomCode(document.getElementById('spj-code').value);
+    const name = document.getElementById('spj-name').value.trim() || 'Oyuncu';
+    s.joinCode = code;
+    s.guestName = name;
+    o.role = 'guest';
+    o.code = code;
+    o.session = createMultiRoomSession({
+      role: 'guest',
+      code,
+      guestName: name,
+      onMessage: (msg) => {
+        if (msg?.type === 'MULTI_WELCOME') {
+          o.myPlayerId = msg.playerId;
+        } else if (msg?.type === 'SP_STATE') {
+          uiState.spGuestView = msg.state;
+          uiState.screen = 'songpop';
+          render();
+        } else if (msg?.type === 'MULTI_FULL') {
+          o.error = 'Bu oda dolu (maksimum 4 oyuncu).';
+          renderSongPopJoin();
+        }
+      },
+      onError: (err) => {
+        o.error = err;
+        renderSongPopJoin();
+      },
+    });
+  });
+}
+
+function renderSongPop() {
+  const isGuest = uiState.spOnline.role === 'guest';
+  const state = isGuest ? uiState.spGuestView : uiState.sp;
+  if (!state) {
+    stopSongPopAudio();
+    uiState.screen = 'home';
+    render();
+    return;
+  }
+
+  const r = getCurrentSongPopRound(state);
+  let myPlayerId = uiState.spOnline.myPlayerId;
+  if (!state.isOnline) {
+    const waiting = state.players.find((p) => p.answerIndex === null);
+    myPlayerId = waiting ? waiting.id : state.players[0].id;
+  }
+  const myPlayer = state.players.find((p) => p.id === myPlayerId);
+
+  const dispatchSp = (action, payload = {}) => {
+    if (isGuest) {
+      uiState.spOnline.session?.send({ type: 'SP_ACTION', action, ...payload });
+      return;
+    }
+    if (action === 'answer') submitSongPopAnswer(uiState.sp, myPlayerId, payload.optionIndex);
+    else if (action === 'next') {
+      stopSongPopAudio();
+      nextSongPopRound(uiState.sp);
+    }
+    if (state.isOnline) syncSongPopHost();
+    render();
+  };
+
+  const sortedPlayers = [...state.players].sort((a, b) => b.score - a.score);
+
+  appEl.innerHTML = `
+    <div class="trivia-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="sp-exit-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">${escapeHtml(state.playlistName)}</span>
+          <span class="topbar-title">Şarkı ${state.roundIndex + 1} / ${state.rounds.length}</span>
+        </div>
+      </header>
+
+      <div class="trivia-scoreboard">
+        ${state.players
+          .map((p) => {
+            const isTurn = p.id === myPlayerId && state.phase === 'playing';
+            return `
+            <div class="trivia-player-pill ${isTurn ? 'active' : ''}">
+              <div class="tr-p-name">${escapeHtml(p.name)} ${p.streak >= 2 ? `<span class="streak-tag">🔥x${p.streak}</span>` : ''}</div>
+              <div class="tr-p-score">${p.score} puan</div>
+              ${p.lastDelta > 0 && state.phase === 'reveal' ? `<span class="tr-delta pos">+${p.lastDelta}</span>` : ''}
+            </div>
+          `;
+          })
+          .join('')}
+      </div>
+
+      ${
+        state.phase === 'finished'
+          ? `
+        <div class="panel trivia-finish-card">
+          <h2>🏆 Melodi Kapışması Bitti!</h2>
+          <p class="hint">Kazanan: <strong>${escapeHtml(sortedPlayers[0]?.name || '')}</strong> (${sortedPlayers[0]?.score || 0} puan)</p>
+          <div class="trivia-podium">
+            ${sortedPlayers
+              .map(
+                (p, idx) => `
+              <div class="podium-row">
+                <span>#${idx + 1} ${escapeHtml(p.name)}</span>
+                <strong>${p.score} puan</strong>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+          <div class="setup-actions" style="justify-content:center;">
+            ${!isGuest ? '<button type="button" id="sp-play-again" class="btn-primary">Yeni Melodi Kapışması Kur</button>' : ''}
+          </div>
+        </div>
+      `
+          : !r
+            ? ''
+            : `
+        <div class="panel trivia-question-card">
+          <div class="sp-player-box">
+            <div class="sp-eq">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div id="sp-audio-status" class="hint">30 sn şarkı önizlemesi hazırlanıyor...</div>
+            <div class="pill-group" style="justify-content:center;">
+              <button type="button" id="sp-replay-btn" class="btn-secondary btn-xs">▶ Şarkıyı Çal / Tekrar Dinle</button>
+            </div>
+            <audio id="sp-audio-el" preload="auto" style="display:none;"></audio>
+          </div>
+
+          <h2 class="tr-q-text">${escapeHtml(r.prompt)}</h2>
+
+          ${
+            state.phase === 'playing' && myPlayer?.answerIndex === null
+              ? `
+            <p class="hint" style="margin-bottom:8px;">Tahmin sırası: <strong>${escapeHtml(myPlayer.name)}</strong></p>
+            <div class="trivia-options-grid">
+              ${r.options
+                .map(
+                  (opt, idx) => `
+                <button type="button" class="tr-opt-btn opt-${idx}" data-sp-opt="${idx}">
+                  <span class="tr-opt-letter">${['A', 'B', 'C', 'D'][idx]}</span>
+                  <span>${escapeHtml(opt)}</span>
+                </button>
+              `
+                )
+                .join('')}
+            </div>
+          `
+              : state.phase === 'playing'
+                ? `<div class="waiting-turn-banner">Tahminin alındı! Diğer oyuncular bekleniyor...</div>`
+                : `
+            <div class="sp-reveal-cover">
+              <img src="${escapeHtml(r.image)}" alt="${escapeHtml(r.fullName)}" class="sp-cover-img" />
+              <div>
+                <strong>${escapeHtml(r.fullName)}</strong>
+                <div class="hint">${escapeHtml(r.faction)}${r.title ? ` • ${escapeHtml(r.title)}` : ''}</div>
+              </div>
+            </div>
+            <div class="trivia-options-grid">
+              ${r.options
+                .map(
+                  (opt, idx) => `
+                <div class="tr-opt-btn opt-${idx} ${idx === r.correctIndex ? 'correct' : 'dimmed'}">
+                  <span class="tr-opt-letter">${['A', 'B', 'C', 'D'][idx]}</span>
+                  <span>${escapeHtml(opt)}</span>
+                </div>
+              `
+                )
+                .join('')}
+            </div>
+            <div class="tr-reveal-box">
+              <strong>${escapeHtml(state.lastSummary)}</strong>
+              ${!isGuest ? '<button type="button" id="sp-next-round" class="btn-primary">Sonraki Şarkı →</button>' : '<span class="hint">Oda sahibinin sonraki şarkıya geçmesi bekleniyor...</span>'}
+            </div>
+          `
+          }
+        </div>
+      `
+      }
+    </div>
+  `;
+
+  if (r && state.phase === 'playing') {
+    const audioEl = document.getElementById('sp-audio-el');
+    const statusEl = document.getElementById('sp-audio-status');
+    uiState.spAudio = audioEl;
+    if (uiState.spAudioRoundId !== r.id) {
+      uiState.spAudioRoundId = r.id;
+      resolveAndPlaySongPopRound(r, audioEl, statusEl);
+    } else if (r.previewUrl && audioEl) {
+      audioEl.src = r.previewUrl;
+      if (statusEl) statusEl.textContent = '▶ Dinlemek için "Şarkıyı Çal" butonuna basabilirsin.';
+    }
+
+    const replayBtn = document.getElementById('sp-replay-btn');
+    if (replayBtn) {
+      replayBtn.addEventListener('click', () => {
+        resolveAndPlaySongPopRound(r, audioEl, statusEl);
+      });
+    }
+  } else {
+    stopSongPopAudio();
+  }
+
+  document.getElementById('sp-exit-home').addEventListener('click', () => {
+    leaveSongPopOnlineSession();
+    uiState.sp = null;
+    uiState.spGuestView = null;
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.querySelectorAll('[data-sp-opt]').forEach((b) => {
+    b.addEventListener('click', () => dispatchSp('answer', { optionIndex: Number(b.dataset.spOpt) }));
+  });
+
+  const nextBtn = document.getElementById('sp-next-round');
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => dispatchSp('next'));
+  }
+
+  const playAgainBtn = document.getElementById('sp-play-again');
+  if (playAgainBtn) {
+    playAgainBtn.addEventListener('click', () => {
+      leaveSongPopOnlineSession();
+      uiState.sp = null;
+      uiState.screen = 'sp-setup';
+      render();
+    });
+  }
+}
+
 function render() {
   if (uiState.screen === 'home') {
     setUniverseBackdrop(null);
     renderHome();
+  } else if (uiState.screen === 'sp-setup') {
+    setUniverseBackdrop(null);
+    renderSongPopSetup();
+  } else if (uiState.screen === 'sp-lobby') {
+    setUniverseBackdrop(null);
+    renderSongPopLobby();
+  } else if (uiState.screen === 'sp-join') {
+    setUniverseBackdrop(null);
+    renderSongPopJoin();
+  } else if (uiState.screen === 'songpop') {
+    setUniverseBackdrop(null);
+    renderSongPop();
   } else if (uiState.screen === 'nb-setup') {
     setUniverseBackdrop(null);
     renderNotebookSetup();
