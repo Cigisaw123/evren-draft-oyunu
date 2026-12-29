@@ -46,6 +46,20 @@ import {
   submitTriviaBid,
   submitTriviaWager,
 } from './trivia.js';
+import {
+  NEUTRAL_COLOR,
+  PLAYER_COLORS,
+  confirmClaim,
+  createNotebookState,
+  getActivePlayer,
+  getClaimableCells,
+  getNeighborOwners,
+  getOwnerCellCount,
+  openBookPage,
+  pickStartingCountry,
+  startAttack,
+  toggleClaimCell,
+} from './notebook-war.js';
 import { LEGAL_DOCS, SELLER_INFO } from './legal-pages.js';
 import {
   PLANS,
@@ -128,6 +142,28 @@ const uiState = {
     error: '',
   },
   triviaLocalTurn: 0,
+  nbSetup: {
+    countryCount: 10,
+    mapSize: 'medium', // 'medium' (16x12) | 'large' (20x14)
+    playerCount: 2,
+    playerNames: ['Mavi Oyuncu', 'Kırmızı Oyuncu', 'Yeşil Oyuncu', 'Mor Oyuncu'],
+    playMode: 'local', // 'local' | 'online'
+    joinCode: '',
+    guestName: 'Oyuncu',
+    error: '',
+  },
+  nb: null,
+  nbGuestView: null,
+  nbOnline: {
+    session: null,
+    role: null,
+    code: '',
+    myPlayerId: 'p1',
+    peers: [],
+    error: '',
+  },
+  nbSelectedTarget: null,
+  nbAttackX: 5,
   usedIdsByUniverse: {},
   draft: null,
   drawTimers: [],
@@ -462,14 +498,18 @@ function renderHome() {
             ? 'Ben Kimim? — Evren Seç'
             : uiState.selectedGame === 'trivia'
               ? 'Bilgi Yarışması Arena (2–4 Kişi)'
-              : 'Açık Arttırma Draft — Evren Seç'
+              : uiState.selectedGame === 'notebook'
+                ? 'Kareli Defter: Ülke Savaşı (2–4 Kişi)'
+                : 'Açık Arttırma Draft — Evren Seç'
         }</h1>
         <p>${
           uiState.selectedGame === 'guess-who'
             ? '24 kartlık tahtadan kendi gizli karakterini seç, Evet/Hayır soruları sorarak rakibin gizli kartını ilk sen bul!'
             : uiState.selectedGame === 'trivia'
               ? 'Hız & Seri, Bahis & Blöf, Teklif Savaşı veya Hayatta Kalma modlarında 2–4 kişi aynı anda yarışın!'
-              : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
+              : uiState.selectedGame === 'notebook'
+                ? 'Kareli defterde ülkeler çizili, rastgele kitap sayfası aç ve birler basamağıyla toprak fethet! Lise efsanesi şimdi dijital.'
+                : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
         }</p>
 
         <div class="game-switcher">
@@ -482,6 +522,9 @@ function renderHome() {
           <button type="button" class="game-tab ${uiState.selectedGame === 'trivia' ? 'active' : ''}" data-select-game="trivia">
             🧠 Bilgi Yarışması (2–4 Kişi)
           </button>
+          <button type="button" class="game-tab ${uiState.selectedGame === 'notebook' ? 'active' : ''}" data-select-game="notebook">
+            📓 Kareli Defter Savaşı
+          </button>
         </div>
 
         ${
@@ -492,7 +535,14 @@ function renderHome() {
             <button type="button" id="open-trivia-join-btn" class="btn-secondary">🔗 Oda Koduyla Katıl</button>
           </div>
         `
-            : ''
+            : uiState.selectedGame === 'notebook'
+              ? `
+          <div class="trivia-hero-cta">
+            <button type="button" id="open-nb-setup-btn" class="btn-primary">📓 Kareli Defter Oyunu Kur (2–4 Kişi) →</button>
+            <button type="button" id="open-nb-join-btn" class="btn-secondary">🔗 Oda Koduyla Katıl</button>
+          </div>
+        `
+              : ''
         }
 
         <div class="hero-stats-grid">
@@ -555,6 +605,12 @@ function renderHome() {
             <h3>Bilgi Yarışması (2–4 Kişi)</h3>
             <p>Hız & Seri, Bahis & Blöf, Teklif Savaşı ve Hayatta Kalma konseptleriyle 8 kategoride + görselli evren sorularıyla yarış!</p>
             <span class="info-panel-tag">4 Farklı Konsept</span>
+          </article>
+          <article class="info-panel-card">
+            <div class="info-panel-icon">📓</div>
+            <h3>Kareli Defter: Ülke Savaşı</h3>
+            <p>Lise klasiği! Kareli haritada ülkeni seç, komşuna savaş aç, rastgele kitap sayfasının birler basamağıyla kare fethet.</p>
+            <span class="info-panel-tag">2–4 Kişi • Nostalji</span>
           </article>
         </div>
       </section>
@@ -789,6 +845,23 @@ function renderHome() {
     openTriviaJoinBtn.addEventListener('click', () => {
       uiState.triviaOnline.error = '';
       uiState.screen = 'trivia-join';
+      render();
+    });
+  }
+
+  const openNbSetupBtn = document.getElementById('open-nb-setup-btn');
+  if (openNbSetupBtn) {
+    openNbSetupBtn.addEventListener('click', () => {
+      uiState.screen = 'nb-setup';
+      render();
+    });
+  }
+
+  const openNbJoinBtn = document.getElementById('open-nb-join-btn');
+  if (openNbJoinBtn) {
+    openNbJoinBtn.addEventListener('click', () => {
+      uiState.nbOnline.error = '';
+      uiState.screen = 'nb-join';
       render();
     });
   }
@@ -3239,10 +3312,679 @@ function renderTrivia() {
   }
 }
 
+function leaveNotebookOnlineSession() {
+  if (uiState.nbOnline.session) {
+    uiState.nbOnline.session.destroy();
+    uiState.nbOnline.session = null;
+  }
+  uiState.nbOnline.role = null;
+  uiState.nbOnline.code = '';
+  uiState.nbOnline.peers = [];
+  uiState.nbOnline.error = '';
+}
+
+function syncNotebookHost() {
+  if (!uiState.nbOnline.session || uiState.nbOnline.role !== 'host' || !uiState.nb) return;
+  uiState.nbOnline.session.broadcast({
+    type: 'NB_STATE',
+    state: uiState.nb,
+  });
+}
+
+function renderNotebookSetup() {
+  const s = uiState.nbSetup;
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="nb-back-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">📓 Kareli Defter: Ülke Savaşı</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="nb-go-join" class="btn-secondary">Oda Koduyla Katıl →</button>
+        </div>
+      </header>
+
+      <section class="panel setup-panel">
+        <h2>Defter & Savaş Kuralları</h2>
+        <p class="hint">Kareli haritada ülkeler oluşturulur. Sınırı olan ülkeye X karelik savaş aç, rastgele kitap sayfasının birler basamağıyla kazan ve kareleri istediğin şekilde seç!</p>
+
+        <div class="setup-row-2">
+          <div class="field-group">
+            <label class="field-label">Ülke Sayısı</label>
+            <div class="pill-group">
+              ${[8, 10, 12]
+                .map(
+                  (c) => `
+                <button type="button" class="pill-btn ${s.countryCount === c ? 'active' : ''}" data-nb-countries="${c}">${c} Ülke</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-label">Defter Boyutu</label>
+            <div class="pill-group">
+              <button type="button" class="pill-btn ${s.mapSize === 'medium' ? 'active' : ''}" data-nb-size="medium">Orta (16×12)</button>
+              <button type="button" class="pill-btn ${s.mapSize === 'large' ? 'active' : ''}" data-nb-size="large">Büyük (20×14)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Oynama Şekli</label>
+          <div class="pill-group">
+            <button type="button" class="pill-btn ${s.playMode === 'local' ? 'active' : ''}" data-nb-play="local">📱 Aynı Cihazda (2–4 Kişi)</button>
+            <button type="button" class="pill-btn ${s.playMode === 'online' ? 'active' : ''}" data-nb-play="online">🌐 Online Oda (2–4 Kişi)</button>
+          </div>
+        </div>
+
+        ${
+          s.playMode === 'local'
+            ? `
+          <div class="field-group">
+            <label class="field-label">Oyuncu Sayısı</label>
+            <div class="pill-group">
+              ${[2, 3, 4]
+                .map(
+                  (n) => `
+                <button type="button" class="pill-btn ${s.playerCount === n ? 'active' : ''}" data-nb-pcount="${n}">${n} Kişi</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+          <div class="trivia-names-grid">
+            ${Array.from({ length: s.playerCount }, (_, i) => `
+              <div>
+                <label class="field-label" style="color:${PLAYER_COLORS[i].border}">${i + 1}. Oyuncu (${PLAYER_COLORS[i].name})</label>
+                <input type="text" class="nb-pname-input" data-pidx="${i}" value="${escapeHtml(s.playerNames[i])}" maxlength="20" />
+              </div>
+            `).join('')}
+          </div>
+        `
+            : `
+          <div class="field-group">
+            <label class="field-label">Oda Sahibi Adın (Mavi Kalem)</label>
+            <input type="text" id="nb-host-name" value="${escapeHtml(s.playerNames[0])}" maxlength="20" />
+          </div>
+        `
+        }
+
+        <div class="setup-actions">
+          <button type="button" id="nb-start-btn" class="btn-primary btn-lg">
+            ${s.playMode === 'online' ? '🌐 Online Oda Kur (2–4 Kişi) →' : '✏️ Defteri Aç & Oyna →'}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('nb-back-home').addEventListener('click', () => {
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('nb-go-join').addEventListener('click', () => {
+    uiState.nbOnline.error = '';
+    uiState.screen = 'nb-join';
+    render();
+  });
+
+  document.querySelectorAll('[data-nb-countries]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.countryCount = Number(b.dataset.nbCountries);
+      renderNotebookSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-nb-size]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.mapSize = b.dataset.nbSize;
+      renderNotebookSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-nb-play]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playMode = b.dataset.nbPlay;
+      renderNotebookSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-nb-pcount]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playerCount = Number(b.dataset.nbPcount);
+      renderNotebookSetup();
+    });
+  });
+
+  document.querySelectorAll('.nb-pname-input').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      s.playerNames[Number(inp.dataset.pidx)] = inp.value;
+    });
+  });
+
+  const hostInp = document.getElementById('nb-host-name');
+  if (hostInp) {
+    hostInp.addEventListener('input', () => {
+      s.playerNames[0] = hostInp.value;
+    });
+  }
+
+  document.getElementById('nb-start-btn').addEventListener('click', () => {
+    const cols = s.mapSize === 'large' ? 20 : 16;
+    const rows = s.mapSize === 'large' ? 14 : 12;
+
+    if (s.playMode === 'local') {
+      const players = Array.from({ length: s.playerCount }, (_, i) => ({
+        id: `p${i + 1}`,
+        name: s.playerNames[i] || `${i + 1}. Oyuncu`,
+      }));
+      uiState.nb = createNotebookState({
+        players,
+        countryCount: s.countryCount,
+        cols,
+        rows,
+        isOnline: false,
+      });
+      uiState.nbSelectedTarget = null;
+      uiState.screen = 'notebook';
+      render();
+    } else {
+      leaveNotebookOnlineSession();
+      const code = generateRoomCode();
+      uiState.nbOnline.role = 'host';
+      uiState.nbOnline.code = code;
+      uiState.nbOnline.myPlayerId = 'p1';
+      uiState.nbOnline.peers = [];
+      uiState.nbOnline.session = createMultiRoomSession({
+        role: 'host',
+        code,
+        maxGuests: 3,
+        onReady: () => {
+          if (uiState.screen === 'nb-lobby') renderNotebookLobby();
+        },
+        onPeersChanged: (list) => {
+          uiState.nbOnline.peers = list;
+          if (uiState.screen === 'nb-lobby') renderNotebookLobby();
+        },
+        onMessage: (msg, _peerId, playerId) => {
+          if (msg?.type === 'NB_ACTION' && uiState.nb) {
+            if (msg.action === 'pick') pickStartingCountry(uiState.nb, playerId, msg.countryId);
+            else if (msg.action === 'attack') startAttack(uiState.nb, playerId, msg.targetOwnerId, msg.xCount);
+            else if (msg.action === 'book') openBookPage(uiState.nb, msg.actorId || playerId);
+            else if (msg.action === 'claim_cell') toggleClaimCell(uiState.nb, playerId, msg.r, msg.c);
+            else if (msg.action === 'confirm_claim') confirmClaim(uiState.nb, playerId);
+            syncNotebookHost();
+            renderNotebook();
+          }
+        },
+        onError: (err) => {
+          uiState.nbOnline.error = err;
+          if (uiState.screen === 'nb-lobby') renderNotebookLobby();
+        },
+      });
+      uiState.screen = 'nb-lobby';
+      render();
+    }
+  });
+}
+
+function renderNotebookLobby() {
+  const s = uiState.nbSetup;
+  const o = uiState.nbOnline;
+  const allPlayers = [
+    { id: 'p1', name: s.playerNames[0] || 'Oda Sahibi (Sen)' },
+    ...o.peers.map((p) => ({ id: p.playerId, name: p.name })),
+  ];
+
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="nbl-cancel" class="btn-secondary">← İptal Et</button>
+          <span class="universe-pill">📓 Kareli Defter Online Lobisi</span>
+        </div>
+      </header>
+      <section class="panel setup-panel" style="text-align:center;">
+        <h2>Oda Kodu: <span style="color:#fde68a; letter-spacing:0.12em;">${escapeHtml(o.code)}</span></h2>
+        <p class="hint">2–4 kişi katılabilir (${s.countryCount} Ülke).</p>
+
+        <div class="trivia-lobby-players">
+          ${allPlayers
+            .map(
+              (p, i) => `
+            <div class="trivia-lobby-pill" style="border-color:${PLAYER_COLORS[i].border}">
+              <strong style="color:${PLAYER_COLORS[i].border}">${i + 1}. ${escapeHtml(p.name)}</strong>
+              <span>${PLAYER_COLORS[i].name}</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+
+        ${o.error ? `<div class="error-banner">${escapeHtml(o.error)}</div>` : ''}
+
+        <div class="setup-actions" style="justify-content:center; margin-top:18px;">
+          <button type="button" id="nbl-start" class="btn-primary btn-lg" ${allPlayers.length < 2 ? 'disabled' : ''}>
+            ${allPlayers.length < 2 ? 'En az 1 arkadaşın bekleniyor...' : `✏️ ${allPlayers.length} Kişiyle Defteri Aç →`}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('nbl-cancel').addEventListener('click', () => {
+    leaveNotebookOnlineSession();
+    uiState.screen = 'nb-setup';
+    render();
+  });
+
+  document.getElementById('nbl-start').addEventListener('click', () => {
+    const cols = s.mapSize === 'large' ? 20 : 16;
+    const rows = s.mapSize === 'large' ? 14 : 12;
+    uiState.nb = createNotebookState({
+      players: allPlayers,
+      countryCount: s.countryCount,
+      cols,
+      rows,
+      isOnline: true,
+    });
+    syncNotebookHost();
+    uiState.screen = 'notebook';
+    render();
+  });
+}
+
+function renderNotebookJoin() {
+  const s = uiState.nbSetup;
+  const o = uiState.nbOnline;
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="nbj-back" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">📓 Kareli Defter Odasına Katıl</span>
+        </div>
+      </header>
+      <section class="panel setup-panel">
+        <h2>Oda Koduyla Katıl</h2>
+        <form id="nbj-form" class="checkout-form">
+          <label class="field-label">Oda Kodu</label>
+          <input type="text" id="nbj-code" maxlength="6" required placeholder="Örn: K7M2" value="${escapeHtml(s.joinCode)}" />
+          <label class="field-label">Oyuncu Adın</label>
+          <input type="text" id="nbj-name" maxlength="20" required value="${escapeHtml(s.guestName)}" />
+          ${o.error ? `<div class="error-banner">${escapeHtml(o.error)}</div>` : ''}
+          <button type="submit" class="btn-primary">Odaya Bağlan →</button>
+        </form>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('nbj-back').addEventListener('click', () => {
+    leaveNotebookOnlineSession();
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('nbj-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    leaveNotebookOnlineSession();
+    const code = normalizeRoomCode(document.getElementById('nbj-code').value);
+    const name = document.getElementById('nbj-name').value.trim() || 'Oyuncu';
+    s.joinCode = code;
+    s.guestName = name;
+    o.role = 'guest';
+    o.code = code;
+    o.session = createMultiRoomSession({
+      role: 'guest',
+      code,
+      guestName: name,
+      onMessage: (msg) => {
+        if (msg?.type === 'MULTI_WELCOME') {
+          o.myPlayerId = msg.playerId;
+        } else if (msg?.type === 'NB_STATE') {
+          uiState.nbGuestView = msg.state;
+          uiState.screen = 'notebook';
+          render();
+        } else if (msg?.type === 'MULTI_FULL') {
+          o.error = 'Bu oda dolu (maksimum 4 oyuncu).';
+          renderNotebookJoin();
+        }
+      },
+      onError: (err) => {
+        o.error = err;
+        renderNotebookJoin();
+      },
+    });
+  });
+}
+
+function renderNotebook() {
+  const isGuest = uiState.nbOnline.role === 'guest';
+  const state = isGuest ? uiState.nbGuestView : uiState.nb;
+  if (!state) {
+    uiState.screen = 'home';
+    render();
+    return;
+  }
+
+  const activePlayer = getActivePlayer(state);
+  const myId = state.isOnline ? uiState.nbOnline.myPlayerId : activePlayer.id;
+
+  const dispatchNb = (action, payload = {}) => {
+    if (isGuest) {
+      uiState.nbOnline.session?.send({ type: 'NB_ACTION', action, ...payload });
+      return;
+    }
+    const actor = payload.actorId || myId;
+    if (action === 'pick') pickStartingCountry(uiState.nb, actor, payload.countryId);
+    else if (action === 'attack') startAttack(uiState.nb, actor, payload.targetOwnerId, payload.xCount);
+    else if (action === 'book') openBookPage(uiState.nb, actor);
+    else if (action === 'claim_cell') toggleClaimCell(uiState.nb, actor, payload.r, payload.c);
+    else if (action === 'confirm_claim') confirmClaim(uiState.nb, actor);
+    if (state.isOnline) syncNotebookHost();
+    render();
+  };
+
+  const getOwnerVisual = (ownerId) => {
+    const p = state.players.find((x) => x.id === ownerId);
+    if (p) return { name: p.name, color: p.color };
+    const c = state.countries.find((x) => x.id === ownerId);
+    return { name: c ? `${c.name} (Tarafsız)` : 'Tarafsız', color: NEUTRAL_COLOR };
+  };
+
+  const neighbors = state.phase === 'attack_select' ? new Set(getNeighborOwners(state, activePlayer.id)) : new Set();
+  const claimableSet = state.phase === 'claim' ? getClaimableCells(state) : new Set();
+  const selectedClaimSet = new Set(state.selectedClaimCells.map((x) => `${x.r},${x.c}`));
+
+  const d = state.duel;
+  const claimActorId = d ? (d.winnerId.startsWith('p') ? d.winnerId : d.attackerId) : null;
+  const canIClaim = state.phase === 'claim' && (!state.isOnline || myId === claimActorId);
+
+  const selectedTargetInfo = uiState.nbSelectedTarget ? getOwnerVisual(uiState.nbSelectedTarget) : null;
+  const maxAttackX = uiState.nbSelectedTarget
+    ? Math.max(1, Math.min(getOwnerCellCount(state, activePlayer.id), getOwnerCellCount(state, uiState.nbSelectedTarget)))
+    : 5;
+  if (uiState.nbAttackX > maxAttackX) uiState.nbAttackX = maxAttackX;
+
+  appEl.innerHTML = `
+    <div class="nb-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="nb-exit-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">📓 Kareli Defter: Ülke Savaşı</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="topbar-title">Sıra: <strong style="color:${activePlayer.color.border}">${escapeHtml(activePlayer.name)}</strong></span>
+        </div>
+      </header>
+
+      <div class="nb-players-bar">
+        ${state.players
+          .map((p) => {
+            const cells = getOwnerCellCount(state, p.id);
+            const pct = Math.round((cells / (state.cols * state.rows)) * 100);
+            const isTurn = p.id === activePlayer.id && state.phase !== 'finished';
+            return `
+            <div class="nb-player-pill ${isTurn ? 'active' : ''} ${p.eliminated ? 'eliminated' : ''}" style="--p-border:${p.color.border}">
+              <span class="nb-ink-dot" style="background:${p.color.hex}"></span>
+              <div>
+                <strong>${escapeHtml(p.name)}</strong>
+                <span>${cells} kare (%${pct})</span>
+              </div>
+            </div>
+          `;
+          })
+          .join('')}
+      </div>
+
+      <div class="nb-main-layout">
+        <div class="nb-paper-wrap">
+          <div class="nb-paper-margin"></div>
+          <div class="nb-grid" style="grid-template-columns: repeat(${state.cols}, minmax(0, 1fr));">
+            ${state.grid
+              .map((row, r) =>
+                row
+                  .map((cell, c) => {
+                    const key = `${r},${c}`;
+                    const vis = getOwnerVisual(cell.ownerId);
+                    const topSame = r > 0 && state.grid[r - 1][c].ownerId === cell.ownerId;
+                    const leftSame = c > 0 && state.grid[r][c - 1].ownerId === cell.ownerId;
+                    const rightSame = c < state.cols - 1 && state.grid[r][c + 1].ownerId === cell.ownerId;
+                    const bottomSame = r < state.rows - 1 && state.grid[r + 1][c].ownerId === cell.ownerId;
+
+                    const isTargetNeighbor = state.phase === 'attack_select' && neighbors.has(cell.ownerId);
+                    const isSelectedTarget = state.phase === 'attack_select' && uiState.nbSelectedTarget === cell.ownerId;
+                    const isClaimable = claimableSet.has(key);
+                    const isSelectedClaim = selectedClaimSet.has(key);
+
+                    return `
+                      <button
+                        type="button"
+                        class="nb-cell ${isTargetNeighbor ? 'neighbor-target' : ''} ${isSelectedTarget ? 'selected-target' : ''} ${isClaimable ? 'claimable' : ''} ${isSelectedClaim ? 'claim-picked' : ''}"
+                        data-nb-r="${r}"
+                        data-nb-c="${c}"
+                        data-nb-owner="${escapeHtml(cell.ownerId)}"
+                        title="${escapeHtml(vis.name)}"
+                        style="
+                          background:${isSelectedClaim ? (d?.winnerId.startsWith('p') ? getOwnerVisual(d.winnerId).color.bg : 'rgba(148,163,184,0.45)') : vis.bg};
+                          border-top: ${topSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                          border-left: ${leftSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                          border-right: ${rightSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                          border-bottom: ${bottomSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                        "
+                      ></button>
+                    `;
+                  })
+                  .join('')
+              )
+              .join('')}
+          </div>
+        </div>
+
+        <aside class="panel nb-side-panel">
+          ${
+            state.phase === 'finished'
+              ? `
+            <div class="nb-phase-box">
+              <h2>🏆 Zafer!</h2>
+              <p><strong>${escapeHtml(getOwnerVisual(state.winnerId).name)}</strong> haritadaki tüm rakipleri eleyerek kazandı!</p>
+              ${!isGuest ? '<button type="button" id="nb-rematch" class="btn-primary">Yeni Defter Aç</button>' : ''}
+            </div>
+          `
+              : state.phase === 'picking'
+                ? `
+            <div class="nb-phase-box">
+              <h3>1. Başlangıç Ülkeni Seç</h3>
+              <p class="hint">Sıra: <strong>${escapeHtml(activePlayer.name)}</strong>. Haritada gri renkli bir ülkeye tıkla.</p>
+              ${state.isOnline && myId !== activePlayer.id ? '<div class="waiting-turn-banner">Diğer oyuncunun ülke seçmesi bekleniyor...</div>' : ''}
+            </div>
+          `
+                : state.phase === 'attack_select'
+                  ? `
+            <div class="nb-phase-box">
+              <h3>⚔️ Savaş Aç — ${escapeHtml(activePlayer.name)}</h3>
+              <p class="hint">Sınırın olan koyu çerçeveli komşu bir ülkeye tıkla ve kaç kare için savaşacağını (X) seç.</p>
+              ${
+                state.isOnline && myId !== activePlayer.id
+                  ? '<div class="waiting-turn-banner">Rakibin hamlesi bekleniyor...</div>'
+                  : selectedTargetInfo
+                    ? `
+                  <div class="nb-target-box">
+                    <strong>Hedef: ${escapeHtml(selectedTargetInfo.name)}</strong>
+                    <label class="field-label">Savaşılan Kare (X): <strong>${uiState.nbAttackX}</strong> (Maks: ${maxAttackX})</label>
+                    <input type="range" id="nb-x-range" min="1" max="${maxAttackX}" value="${uiState.nbAttackX}" />
+                    <div class="pill-group">
+                      ${[3, 5, 8, 10]
+                        .filter((v) => v <= maxAttackX)
+                        .map((v) => `<button type="button" class="pill-btn ${uiState.nbAttackX === v ? 'active' : ''}" data-nb-x="${v}">${v}</button>`)
+                        .join('')}
+                    </div>
+                    <button type="button" id="nb-launch-attack" class="btn-primary">📖 Savaşı Başlat (${uiState.nbAttackX} Kare)!</button>
+                  </div>
+                `
+                    : '<div class="hint">Henüz hedef ülke seçilmedi.</div>'
+              }
+            </div>
+          `
+                  : state.phase === 'duel' && d
+                    ? `
+            <div class="nb-phase-box">
+              <h3>📖 Kitap Sayfası Düellosu (${d.xCount} Kare)</h3>
+              <div class="nb-book-duel">
+                <div class="nb-book-card">
+                  <span>Saldıran: <strong>${escapeHtml(getOwnerVisual(d.attackerId).name)}</strong></span>
+                  ${
+                    d.attackerPage !== null
+                      ? `<div class="nb-page-open">Sayfa ${d.attackerPage}<br/><strong>Birler: ${d.attackerDigit}</strong></div>`
+                      : !state.isOnline || myId === d.attackerId
+                        ? `<button type="button" id="nb-open-att-book" class="btn-primary">📖 Sayfa Aç</button>`
+                        : `<span class="hint">Sayfa açması bekleniyor...</span>`
+                  }
+                </div>
+                <div class="nb-book-card">
+                  <span>Savunan: <strong>${escapeHtml(getOwnerVisual(d.defenderId).name)}</strong></span>
+                  ${
+                    d.defenderPage !== null
+                      ? `<div class="nb-page-open">Sayfa ${d.defenderPage}<br/><strong>Birler: ${d.defenderDigit}</strong></div>`
+                      : d.isNeutralDefender
+                        ? (!state.isOnline || myId === d.attackerId
+                            ? `<button type="button" id="nb-open-def-book" class="btn-secondary">📖 Tarafsız Sayfa Aç</button>`
+                            : `<span class="hint">Kitap bekleniyor...</span>`)
+                        : !state.isOnline || myId === d.defenderId
+                          ? `<button type="button" id="nb-open-def-book" class="btn-primary">📖 Sayfa Aç</button>`
+                          : `<span class="hint">Sayfa açması bekleniyor...</span>`
+                  }
+                </div>
+              </div>
+            </div>
+          `
+                    : state.phase === 'claim' && d
+                      ? `
+            <div class="nb-phase-box">
+              <h3>✏️ Karelerini Seç!</h3>
+              <p><strong>${escapeHtml(getOwnerVisual(d.winnerId).name)}</strong> kazandı! Haritada yeşil yanıp sönen sınırdan <strong>${d.xCount} kare</strong> seç (${state.selectedClaimCells.length}/${d.xCount}).</p>
+              ${
+                canIClaim
+                  ? `<button type="button" id="nb-confirm-claim" class="btn-primary" ${state.selectedClaimCells.length < d.xCount ? 'disabled' : ''}>✓ ${state.selectedClaimCells.length}/${d.xCount} Kareyi Fethet</button>`
+                  : `<div class="waiting-turn-banner">Kazanan oyuncunun kareleri seçmesi bekleniyor...</div>`
+              }
+            </div>
+          `
+                      : ''
+          }
+
+          <div class="nb-log-box">
+            <h4>Savaş Defteri</h4>
+            <ul>
+              ${state.logs.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('nb-exit-home').addEventListener('click', () => {
+    leaveNotebookOnlineSession();
+    uiState.nb = null;
+    uiState.nbGuestView = null;
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.querySelectorAll('[data-nb-r]').forEach((cellBtn) => {
+    cellBtn.addEventListener('click', () => {
+      const r = Number(cellBtn.dataset.nbR);
+      const c = Number(cellBtn.dataset.nbC);
+      const ownerId = cellBtn.dataset.nbOwner;
+
+      if (state.phase === 'picking') {
+        if (!state.isOnline || myId === activePlayer.id) {
+          dispatchNb('pick', { actorId: activePlayer.id, countryId: ownerId });
+        }
+      } else if (state.phase === 'attack_select') {
+        if ((!state.isOnline || myId === activePlayer.id) && neighbors.has(ownerId)) {
+          uiState.nbSelectedTarget = ownerId;
+          renderNotebook();
+        }
+      } else if (state.phase === 'claim' && canIClaim) {
+        dispatchNb('claim_cell', { actorId: claimActorId, r, c });
+      }
+    });
+  });
+
+  const xRange = document.getElementById('nb-x-range');
+  if (xRange) {
+    xRange.addEventListener('input', () => {
+      uiState.nbAttackX = Number(xRange.value);
+      renderNotebook();
+    });
+  }
+
+  document.querySelectorAll('[data-nb-x]').forEach((b) => {
+    b.addEventListener('click', () => {
+      uiState.nbAttackX = Number(b.dataset.nbX);
+      renderNotebook();
+    });
+  });
+
+  const launchBtn = document.getElementById('nb-launch-attack');
+  if (launchBtn) {
+    launchBtn.addEventListener('click', () => {
+      const target = uiState.nbSelectedTarget;
+      uiState.nbSelectedTarget = null;
+      dispatchNb('attack', { actorId: activePlayer.id, targetOwnerId: target, xCount: uiState.nbAttackX });
+    });
+  }
+
+  const attBookBtn = document.getElementById('nb-open-att-book');
+  if (attBookBtn) {
+    attBookBtn.addEventListener('click', () => dispatchNb('book', { actorId: d.attackerId }));
+  }
+
+  const defBookBtn = document.getElementById('nb-open-def-book');
+  if (defBookBtn) {
+    defBookBtn.addEventListener('click', () =>
+      dispatchNb('book', { actorId: d.isNeutralDefender ? 'neutral' : d.defenderId })
+    );
+  }
+
+  const confirmClaimBtn = document.getElementById('nb-confirm-claim');
+  if (confirmClaimBtn) {
+    confirmClaimBtn.addEventListener('click', () => dispatchNb('confirm_claim', { actorId: claimActorId }));
+  }
+
+  const rematchBtn = document.getElementById('nb-rematch');
+  if (rematchBtn) {
+    rematchBtn.addEventListener('click', () => {
+      leaveNotebookOnlineSession();
+      uiState.nb = null;
+      uiState.screen = 'nb-setup';
+      render();
+    });
+  }
+}
+
 function render() {
   if (uiState.screen === 'home') {
     setUniverseBackdrop(null);
     renderHome();
+  } else if (uiState.screen === 'nb-setup') {
+    setUniverseBackdrop(null);
+    renderNotebookSetup();
+  } else if (uiState.screen === 'nb-lobby') {
+    setUniverseBackdrop(null);
+    renderNotebookLobby();
+  } else if (uiState.screen === 'nb-join') {
+    setUniverseBackdrop(null);
+    renderNotebookJoin();
+  } else if (uiState.screen === 'notebook') {
+    setUniverseBackdrop(null);
+    renderNotebook();
   } else if (uiState.screen === 'trivia-setup') {
     setUniverseBackdrop(null);
     renderTriviaSetup();
