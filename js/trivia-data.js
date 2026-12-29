@@ -816,3 +816,30 @@ export function buildTriviaDeck({ categoryId = 'all', difficulty = 'mixed', univ
 
   return pool.slice(0, count);
 }
+
+/**
+ * Bil ve Fethet için Sayısal Yaklaşım (Tahmin) Soruları
+ */
+export const NUMERIC_ESTIMATE_QUESTIONS = [
+  { id: 'num-1', question: 'Everest Dağı’nın deniz seviyesinden yüksekliği kaç metredir?', answer: 8849, unit: 'm' },
+  { id: 'num-2', question: 'İstanbul’un Fethi hangi yılda gerçekleşmiştir?', answer: 1453, unit: '' },
+  { id: 'num-3', question: 'Türkiye Cumhuriyeti hangi yılda ilan edilmiştir?', answer: 1923, unit: '' },
+  { id: 'num-4', question: 'Eyfel Kulesi’nin anten dahil toplam yüksekliği yaklaşık kaç metredir?', answer: 330, unit: 'm' },
+  { id: 'num-5', question: 'Ay’a ilk insanlı iniş (Apollo 11) hangi yılda yapılmıştır?', answer: 1969, unit: '' },
+  { id: 'num-6', question: 'Bir maraton koşusunun resmi mesafesi yaklaşık kaç kilometredir? (tam sayı)', answer: 42, unit: 'km' },
+  { id: 'num-7', question: 'İnsan vücudunda yetişkin bir bireyde toplam kaç kemik vardır?', answer: 206, unit: 'kemik' },
+  { id: 'num-8', question: 'Yüzüklerin Efendisi film üçlemesi toplamda kaç Akademi Ödülü (Oscar) kazanmıştır?', answer: 17, unit: 'Oscar' },
+  { id: 'num-9', question: 'Türkiye’de kaç adet il bulunmaktadır?', answer: 81, unit: 'il' },
+  { id: 'num-10', question: 'Dünya’nın Güneş’e olan ortalama uzaklığı yaklaşık kaç milyon kilometredir?', answer: 150, unit: 'milyon km' },
+  { id: 'num-11', question: 'Titanik gemisi hangi yılda batmıştır?', answer: 1912, unit: '' },
+  { id: 'num-12', question: 'İlk Harry Potter filmi (Felsefe Taşı) sinemalarda hangi yılda vizyona girmiştir?', answer: 2001, unit: '' },
+  { id: 'num-13', question: 'Boğaziçi Köprüsü (15 Temmuz Şehitler Köprüsü) hangi yılda açılmıştır?', answer: 1973, unit: '' },
+  { id: 'num-14', question: 'Bir satranç tahtasında toplam kaç kare vardır?', answer: 64, unit: 'kare' },
+  { id: 'num-15', question: 'Futbolda 1959’da başlayan Süper Lig’in ilk şampiyonu hangi yılda belirlenmiştir?', answer: 1959, unit: '' },
+  { id: 'num-16', question: 'Güneş ışığının Dünya’ya ulaşması yaklaşık kaç saniye sürer?', answer: 500, unit: 'saniye' },
+  { id: 'num-17', question: 'Avengers: Endgame filmi hangi yılda vizyona girmiştir?', answer: 2019, unit: '' },
+  { id: 'num-18', question: 'Türkiye’nin en yüksek dağı olan Ağrı Dağı’nın yüksekliği kaç metredir?', answer: 5137, unit: 'm' },
+  { id: 'num-19', question: '1 saatte toplam kaç saniye vardır?', answer: 3600, unit: 'saniye' },
+  { id: 'num-20', question: 'Osmanlı Devleti hangi yılda kurulmuştur?', answer: 1299, unit: '' },
+];
+

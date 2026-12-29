@@ -68,6 +68,18 @@ import {
   nextSongPopRound,
   submitSongPopAnswer,
 } from './songpop.js';
+import {
+  createBilFethetState,
+  getActiveBfPlayer,
+  getBfNeighborRegions,
+  getCurrentMcqQ,
+  getCurrentNumericQ,
+  getRegionScore,
+  pickBfNeutralRegion,
+  startBfBattle,
+  submitBfEstimate,
+  submitBfMcqAnswer,
+} from './bil-fethet.js';
 import { LEGAL_DOCS, SELLER_INFO } from './legal-pages.js';
 import {
   PLANS,
@@ -150,6 +162,25 @@ const uiState = {
   },
   spAudio: null,
   spAudioRoundId: null,
+  bfSetup: {
+    themeId: 'turkey',
+    playerCount: 2,
+    playerNames: ['Mavi Komutan', 'Kırmızı Komutan', 'Yeşil Komutan', 'Mor Komutan'],
+    playMode: 'local',
+    joinCode: '',
+    guestName: 'Komutan',
+    error: '',
+  },
+  bf: null,
+  bfGuestView: null,
+  bfOnline: {
+    session: null,
+    role: null,
+    code: '',
+    myPlayerId: 'p1',
+    peers: [],
+    error: '',
+  },
   triviaSetup: {
     mode: 'speed',
     categoryId: 'all',
@@ -534,7 +565,9 @@ function renderHome() {
                 ? 'Kareli Defter: Ülke Savaşı (2–4 Kişi)'
                 : uiState.selectedGame === 'songpop'
                   ? 'Melodi Kapışması — SongPop (2–4 Kişi)'
-                  : 'Açık Arttırma Draft — Evren Seç'
+                  : uiState.selectedGame === 'bil-fethet'
+                    ? 'Bil ve Fethet (2–4 Kişi)'
+                    : 'Açık Arttırma Draft — Evren Seç'
         }</h1>
         <p>${
           uiState.selectedGame === 'guess-who'
@@ -545,7 +578,9 @@ function renderHome() {
                 ? 'Kareli defterde ülkeler çizili, rastgele kitap sayfası aç ve birler basamağıyla toprak fethet! Lise efsanesi şimdi dijital.'
                 : uiState.selectedGame === 'songpop'
                   ? '30 saniyelik şarkı önizlemesini dinle, şarkıyı veya sanatçıyı ilk bilen sen ol! Yerli & Yabancı tüm türlerde 250+ şarkılık listeler.'
-                  : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
+                  : uiState.selectedGame === 'bil-fethet'
+                    ? 'Tahmin sorusuyla boş toprakları kap, 4 şıklı bilgi düellolarıyla kaleleri kuşat ve tüm haritayı fethet!'
+                    : 'Her kategoride gizli havuzdan rastgele kartlar sepete düşer. Sırayla açık arttırma yap, bütçeni yönet ve kadronu kur.'
         }</p>
 
         <div class="game-switcher">
@@ -563,6 +598,9 @@ function renderHome() {
           </button>
           <button type="button" class="game-tab ${uiState.selectedGame === 'songpop' ? 'active' : ''}" data-select-game="songpop">
             🎵 Melodi Kapışması (SongPop)
+          </button>
+          <button type="button" class="game-tab ${uiState.selectedGame === 'bil-fethet' ? 'active' : ''}" data-select-game="bil-fethet">
+            🏰 Bil ve Fethet
           </button>
         </div>
 
@@ -588,7 +626,14 @@ function renderHome() {
             <button type="button" id="open-sp-join-btn" class="btn-secondary">🔗 Oda Koduyla Katıl</button>
           </div>
         `
-                : ''
+                : uiState.selectedGame === 'bil-fethet'
+                  ? `
+          <div class="trivia-hero-cta">
+            <button type="button" id="open-bf-setup-btn" class="btn-primary">🏰 Bil ve Fethet Kur (2–4 Kişi) →</button>
+            <button type="button" id="open-bf-join-btn" class="btn-secondary">🔗 Oda Koduyla Katıl</button>
+          </div>
+        `
+                  : ''
         }
 
         <div class="hero-stats-grid">
@@ -663,6 +708,12 @@ function renderHome() {
             <h3>Melodi Kapışması (SongPop)</h3>
             <p>30 saniyelik resmi ses önizlemelerini dinle, şarkıyı veya sanatçıyı rakiplerinden önce bil ve seri bonusu kap!</p>
             <span class="info-panel-tag">Sesli Müzik Yarışı</span>
+          </article>
+          <article class="info-panel-card">
+            <div class="info-panel-icon">🏰</div>
+            <h3>Bil ve Fethet</h3>
+            <p>Facebook efsanesi! Sayısal tahminle toprak kap, 4 şıklı bilgi düellosunda rakibini yen ve 3 kalkanlı kalesini yık!</p>
+            <span class="info-panel-tag">Tahmin & Kale Kuşatması</span>
           </article>
         </div>
       </section>
@@ -931,6 +982,23 @@ function renderHome() {
     openSpJoinBtn.addEventListener('click', () => {
       uiState.spOnline.error = '';
       uiState.screen = 'sp-join';
+      render();
+    });
+  }
+
+  const openBfSetupBtn = document.getElementById('open-bf-setup-btn');
+  if (openBfSetupBtn) {
+    openBfSetupBtn.addEventListener('click', () => {
+      uiState.screen = 'bf-setup';
+      render();
+    });
+  }
+
+  const openBfJoinBtn = document.getElementById('open-bf-join-btn');
+  if (openBfJoinBtn) {
+    openBfJoinBtn.addEventListener('click', () => {
+      uiState.bfOnline.error = '';
+      uiState.screen = 'bf-join';
       render();
     });
   }
@@ -4685,10 +4753,613 @@ function renderSongPop() {
   }
 }
 
+function leaveBilFethetOnlineSession() {
+  if (uiState.bfOnline.session) {
+    uiState.bfOnline.session.destroy();
+    uiState.bfOnline.session = null;
+  }
+  uiState.bfOnline.role = null;
+  uiState.bfOnline.code = '';
+  uiState.bfOnline.peers = [];
+  uiState.bfOnline.error = '';
+}
+
+function syncBilFethetHost() {
+  if (!uiState.bfOnline.session || uiState.bfOnline.role !== 'host' || !uiState.bf) return;
+  uiState.bfOnline.session.broadcast({
+    type: 'BF_STATE',
+    state: uiState.bf,
+  });
+}
+
+function renderBfSetup() {
+  const s = uiState.bfSetup;
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="bf-back-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">🏰 Bil ve Fethet (2–4 Kişi)</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="bf-go-join" class="btn-secondary">Oda Koduyla Katıl →</button>
+        </div>
+      </header>
+
+      <section class="panel setup-panel">
+        <h2>Harita & Kale Savaşı Ayarları</h2>
+        <p class="hint">1. Aşamada sayısal tahmin sorusuyla boş bölgeleri kapın. 2. Aşamada sınır komşularına 4 şıklı bilgi düellosuyla saldırıp kalelerini yıkın!</p>
+
+        <div class="field-group">
+          <label class="field-label">Harita Teması</label>
+          <div class="filter-row" style="justify-content:flex-start;">
+            ${NOTEBOOK_THEMES.map(
+              (t) => `
+              <button type="button" class="chip ${s.themeId === t.id ? 'active' : ''}" data-bf-theme="${t.id}">
+                ${escapeHtml(t.name)}
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Oynama Şekli</label>
+          <div class="pill-group">
+            <button type="button" class="pill-btn ${s.playMode === 'local' ? 'active' : ''}" data-bf-play="local">📱 Aynı Cihazda (2–4 Kişi)</button>
+            <button type="button" class="pill-btn ${s.playMode === 'online' ? 'active' : ''}" data-bf-play="online">🌐 Online Oda (2–4 Kişi)</button>
+          </div>
+        </div>
+
+        ${
+          s.playMode === 'local'
+            ? `
+          <div class="field-group">
+            <label class="field-label">Oyuncu Sayısı</label>
+            <div class="pill-group">
+              ${[2, 3, 4]
+                .map(
+                  (n) => `
+                <button type="button" class="pill-btn ${s.playerCount === n ? 'active' : ''}" data-bf-pcount="${n}">${n} Kişi</button>
+              `
+                )
+                .join('')}
+            </div>
+          </div>
+          <div class="trivia-names-grid">
+            ${Array.from({ length: s.playerCount }, (_, i) => `
+              <div>
+                <label class="field-label" style="color:${PLAYER_COLORS[i].border}">${i + 1}. Komutan</label>
+                <input type="text" class="bf-pname-input" data-pidx="${i}" value="${escapeHtml(s.playerNames[i])}" maxlength="20" />
+              </div>
+            `).join('')}
+          </div>
+        `
+            : `
+          <div class="field-group">
+            <label class="field-label">Oda Sahibi Adın</label>
+            <input type="text" id="bf-host-name" value="${escapeHtml(s.playerNames[0])}" maxlength="20" />
+          </div>
+        `
+        }
+
+        <div class="setup-actions">
+          <button type="button" id="bf-start-btn" class="btn-primary btn-lg">
+            ${s.playMode === 'online' ? '🌐 Online Oda Kur (2–4 Kişi) →' : '🏰 Kaleleri Kur & Başlat →'}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('bf-back-home').addEventListener('click', () => {
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('bf-go-join').addEventListener('click', () => {
+    uiState.bfOnline.error = '';
+    uiState.screen = 'bf-join';
+    render();
+  });
+
+  document.querySelectorAll('[data-bf-theme]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.themeId = b.dataset.bfTheme;
+      renderBfSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-bf-play]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playMode = b.dataset.bfPlay;
+      renderBfSetup();
+    });
+  });
+
+  document.querySelectorAll('[data-bf-pcount]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.playerCount = Number(b.dataset.bfPcount);
+      renderBfSetup();
+    });
+  });
+
+  document.querySelectorAll('.bf-pname-input').forEach((inp) => {
+    inp.addEventListener('input', () => {
+      s.playerNames[Number(inp.dataset.pidx)] = inp.value;
+    });
+  });
+
+  const hostInp = document.getElementById('bf-host-name');
+  if (hostInp) {
+    hostInp.addEventListener('input', () => {
+      s.playerNames[0] = hostInp.value;
+    });
+  }
+
+  document.getElementById('bf-start-btn').addEventListener('click', () => {
+    if (s.playMode === 'local') {
+      const players = Array.from({ length: s.playerCount }, (_, i) => ({
+        id: `p${i + 1}`,
+        name: s.playerNames[i] || `${i + 1}. Komutan`,
+      }));
+      uiState.bf = createBilFethetState({ players, themeId: s.themeId, isOnline: false });
+      uiState.screen = 'bil-fethet';
+      render();
+    } else {
+      leaveBilFethetOnlineSession();
+      const code = generateRoomCode();
+      uiState.bfOnline.role = 'host';
+      uiState.bfOnline.code = code;
+      uiState.bfOnline.myPlayerId = 'p1';
+      uiState.bfOnline.peers = [];
+      uiState.bfOnline.session = createMultiRoomSession({
+        role: 'host',
+        code,
+        maxGuests: 3,
+        onReady: () => {
+          if (uiState.screen === 'bf-lobby') renderBfLobby();
+        },
+        onPeersChanged: (list) => {
+          uiState.bfOnline.peers = list;
+          if (uiState.screen === 'bf-lobby') renderBfLobby();
+        },
+        onMessage: (msg, _peerId, playerId) => {
+          if (msg?.type === 'BF_ACTION' && uiState.bf) {
+            if (msg.action === 'estimate') submitBfEstimate(uiState.bf, playerId, msg.value);
+            else if (msg.action === 'pick_neutral') pickBfNeutralRegion(uiState.bf, playerId, msg.regionId);
+            else if (msg.action === 'battle') startBfBattle(uiState.bf, playerId, msg.targetRegionId);
+            else if (msg.action === 'mcq') submitBfMcqAnswer(uiState.bf, playerId, msg.optionIndex);
+            syncBilFethetHost();
+            renderBilFethet();
+          }
+        },
+        onError: (err) => {
+          uiState.bfOnline.error = err;
+          if (uiState.screen === 'bf-lobby') renderBfLobby();
+        },
+      });
+      uiState.screen = 'bf-lobby';
+      render();
+    }
+  });
+}
+
+function renderBfLobby() {
+  const s = uiState.bfSetup;
+  const o = uiState.bfOnline;
+  const allPlayers = [
+    { id: 'p1', name: s.playerNames[0] || 'Oda Sahibi (Sen)' },
+    ...o.peers.map((p) => ({ id: p.playerId, name: p.name })),
+  ];
+
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="bfl-cancel" class="btn-secondary">← İptal Et</button>
+          <span class="universe-pill">🏰 Bil ve Fethet Lobisi</span>
+        </div>
+      </header>
+      <section class="panel setup-panel" style="text-align:center;">
+        <h2>Oda Kodu: <span style="color:#fde68a; letter-spacing:0.12em;">${escapeHtml(o.code)}</span></h2>
+        <p class="hint">2–4 komutan katılabilir.</p>
+        <div class="trivia-lobby-players">
+          ${allPlayers
+            .map(
+              (p, i) => `
+            <div class="trivia-lobby-pill" style="border-color:${PLAYER_COLORS[i].border}">
+              <strong style="color:${PLAYER_COLORS[i].border}">${i + 1}. ${escapeHtml(p.name)}</strong>
+              <span>Hazır</span>
+            </div>
+          `
+            )
+            .join('')}
+        </div>
+        ${o.error ? `<div class="error-banner">${escapeHtml(o.error)}</div>` : ''}
+        <div class="setup-actions" style="justify-content:center; margin-top:18px;">
+          <button type="button" id="bfl-start" class="btn-primary btn-lg" ${allPlayers.length < 2 ? 'disabled' : ''}>
+            ${allPlayers.length < 2 ? 'En az 1 arkadaşın bekleniyor...' : `🏰 ${allPlayers.length} Kişiyle Başlat →`}
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('bfl-cancel').addEventListener('click', () => {
+    leaveBilFethetOnlineSession();
+    uiState.screen = 'bf-setup';
+    render();
+  });
+
+  document.getElementById('bfl-start').addEventListener('click', () => {
+    uiState.bf = createBilFethetState({ players: allPlayers, themeId: s.themeId, isOnline: true });
+    syncBilFethetHost();
+    uiState.screen = 'bil-fethet';
+    render();
+  });
+}
+
+function renderBfJoin() {
+  const s = uiState.bfSetup;
+  const o = uiState.bfOnline;
+  appEl.innerHTML = `
+    <div class="setup-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="bfj-back" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">🏰 Bil ve Fethet Odasına Katıl</span>
+        </div>
+      </header>
+      <section class="panel setup-panel">
+        <h2>Oda Koduyla Katıl</h2>
+        <form id="bfj-form" class="checkout-form">
+          <label class="field-label">Oda Kodu</label>
+          <input type="text" id="bfj-code" maxlength="6" required placeholder="Örn: K7M2" value="${escapeHtml(s.joinCode)}" />
+          <label class="field-label">Komutan Adın</label>
+          <input type="text" id="bfj-name" maxlength="20" required value="${escapeHtml(s.guestName)}" />
+          ${o.error ? `<div class="error-banner">${escapeHtml(o.error)}</div>` : ''}
+          <button type="submit" class="btn-primary">Odaya Bağlan →</button>
+        </form>
+      </section>
+    </div>
+  `;
+
+  document.getElementById('bfj-back').addEventListener('click', () => {
+    leaveBilFethetOnlineSession();
+    uiState.screen = 'home';
+    render();
+  });
+
+  document.getElementById('bfj-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    leaveBilFethetOnlineSession();
+    const code = normalizeRoomCode(document.getElementById('bfj-code').value);
+    const name = document.getElementById('bfj-name').value.trim() || 'Komutan';
+    s.joinCode = code;
+    s.guestName = name;
+    o.role = 'guest';
+    o.code = code;
+    o.session = createMultiRoomSession({
+      role: 'guest',
+      code,
+      guestName: name,
+      onMessage: (msg) => {
+        if (msg?.type === 'MULTI_WELCOME') {
+          o.myPlayerId = msg.playerId;
+        } else if (msg?.type === 'BF_STATE') {
+          uiState.bfGuestView = msg.state;
+          uiState.screen = 'bil-fethet';
+          render();
+        } else if (msg?.type === 'MULTI_FULL') {
+          o.error = 'Bu oda dolu (maksimum 4 oyuncu).';
+          renderBfJoin();
+        }
+      },
+      onError: (err) => {
+        o.error = err;
+        renderBfJoin();
+      },
+    });
+  });
+}
+
+function renderBilFethet() {
+  const isGuest = uiState.bfOnline.role === 'guest';
+  const state = isGuest ? uiState.bfGuestView : uiState.bf;
+  if (!state) {
+    uiState.screen = 'home';
+    render();
+    return;
+  }
+
+  // Determine whose input is expected on this screen
+  let activeActorId = uiState.bfOnline.myPlayerId;
+  if (!state.isOnline) {
+    if (state.phase === 'expansion_q') {
+      const p = state.players.find((x) => !x.eliminated && x.estimate === null);
+      activeActorId = p ? p.id : state.players[0].id;
+    } else if (state.phase === 'expansion_pick') {
+      activeActorId = state.expansionQueue[0]?.playerId || state.players[0].id;
+    } else if (state.phase === 'battle_select') {
+      activeActorId = getActiveBfPlayer(state).id;
+    } else if (state.phase === 'battle_mcq' && state.battle) {
+      const att = state.players.find((x) => x.id === state.battle.attackerId);
+      activeActorId = att.mcqAnswer === null ? state.battle.attackerId : state.battle.defenderId;
+    } else if (state.phase === 'battle_tiebreak' && state.battle) {
+      const att = state.players.find((x) => x.id === state.battle.attackerId);
+      activeActorId = att.estimate === null ? state.battle.attackerId : state.battle.defenderId;
+    }
+  }
+
+  const myPlayer = state.players.find((p) => p.id === activeActorId);
+  const regionMap = Object.fromEntries(state.regions.map((r) => [r.id, r]));
+  const battleNeighbors =
+    state.phase === 'battle_select' ? new Set(getBfNeighborRegions(state, getActiveBfPlayer(state).id)) : new Set();
+
+  const dispatchBf = (action, payload = {}) => {
+    if (isGuest) {
+      uiState.bfOnline.session?.send({ type: 'BF_ACTION', action, ...payload });
+      return;
+    }
+    if (action === 'estimate') submitBfEstimate(uiState.bf, activeActorId, payload.value);
+    else if (action === 'pick_neutral') pickBfNeutralRegion(uiState.bf, activeActorId, payload.regionId);
+    else if (action === 'battle') startBfBattle(uiState.bf, activeActorId, payload.targetRegionId);
+    else if (action === 'mcq') submitBfMcqAnswer(uiState.bf, activeActorId, payload.optionIndex);
+    if (state.isOnline) syncBilFethetHost();
+    render();
+  };
+
+  const getRegColor = (reg) => {
+    if (!reg || !reg.ownerId) return NEUTRAL_COLOR;
+    return state.players.find((p) => p.id === reg.ownerId)?.color || NEUTRAL_COLOR;
+  };
+
+  const numQ = getCurrentNumericQ(state);
+  const mcqQ = getCurrentMcqQ(state);
+  const sortedPlayers = [...state.players].sort((a, b) => getRegionScore(state, b.id) - getRegionScore(state, a.id));
+
+  appEl.innerHTML = `
+    <div class="nb-shell">
+      <header class="topbar">
+        <div class="topbar-brand">
+          <button type="button" id="bf-exit-home" class="btn-secondary">← Ana Sayfa</button>
+          <span class="universe-pill">🏰 Bil ve Fethet • ${escapeHtml(state.themeName)}</span>
+        </div>
+        <div class="topbar-actions">
+          <span class="topbar-title">${
+            state.phase === 'expansion_q' || state.phase === 'expansion_pick'
+              ? '1. Aşama: Toprak Paylaşımı'
+              : state.phase === 'finished'
+                ? 'Oyun Bitti'
+                : `2. Aşama: Kale Savaşları (Kalan Tur: ${state.battlesLeft})`
+          }</span>
+        </div>
+      </header>
+
+      <div class="nb-players-bar">
+        ${state.players
+          .map((p) => {
+            const score = getRegionScore(state, p.id);
+            const isTurn = p.id === activeActorId && state.phase !== 'finished';
+            return `
+            <div class="nb-player-pill ${isTurn ? 'active' : ''} ${p.eliminated ? 'eliminated' : ''}" style="--p-border:${p.color.border}">
+              <span class="nb-ink-dot" style="background:${p.color.hex}"></span>
+              <div>
+                <strong>${escapeHtml(p.name)}</strong>
+                <span>${score} puan</span>
+              </div>
+            </div>
+          `;
+          })
+          .join('')}
+      </div>
+
+      <div class="nb-main-layout">
+        <div class="nb-paper-wrap ${escapeHtml(state.paperClass || 'theme-classic')}">
+          <div class="nb-paper-margin"></div>
+          <div class="nb-grid-stage">
+            <div class="nb-grid" style="grid-template-columns: repeat(${state.cols}, minmax(0, 1fr));">
+              ${state.grid
+                .map((row, r) =>
+                  row
+                    .map((cell, c) => {
+                      const reg = regionMap[cell.regionId];
+                      const col = getRegColor(reg);
+                      const topSame = r > 0 && state.grid[r - 1][c].regionId === cell.regionId;
+                      const leftSame = c > 0 && state.grid[r][c - 1].regionId === cell.regionId;
+                      const rightSame = c < state.cols - 1 && state.grid[r][c + 1].regionId === cell.regionId;
+                      const bottomSame = r < state.rows - 1 && state.grid[r + 1][c].regionId === cell.regionId;
+
+                      const isPickableNeutral = state.phase === 'expansion_pick' && !reg.ownerId;
+                      const isAttackable = state.phase === 'battle_select' && battleNeighbors.has(reg.id);
+
+                      return `
+                        <button
+                          type="button"
+                          class="nb-cell ${isPickableNeutral ? 'claimable' : ''} ${isAttackable ? 'neighbor-target' : ''}"
+                          data-bf-reg="${escapeHtml(reg.id)}"
+                          title="${escapeHtml(reg.name)}"
+                          style="
+                            background:${col.bg};
+                            border-top: ${topSame ? '1px solid rgba(100,116,139,0.2)' : `2px solid ${col.border}`};
+                            border-left: ${leftSame ? '1px solid rgba(100,116,139,0.2)' : `2px solid ${col.border}`};
+                            border-right: ${rightSame ? '1px solid rgba(100,116,139,0.2)' : `2px solid ${col.border}`};
+                            border-bottom: ${bottomSame ? '1px solid rgba(100,116,139,0.2)' : `2px solid ${col.border}`};
+                          "
+                        ></button>
+                      `;
+                    })
+                    .join('')
+                )
+                .join('')}
+            </div>
+            <div class="nb-country-labels">
+              ${state.regions
+                .map((reg) => {
+                  const topPct = ((reg.seedR + 0.5) / state.rows) * 100;
+                  const leftPct = ((reg.seedC + 0.5) / state.cols) * 100;
+                  return `<span class="nb-country-tag" style="top:${topPct}%; left:${leftPct}%;">${reg.isCastle ? `🏰(${reg.shields}) ` : ''}${escapeHtml(reg.name)}</span>`;
+                })
+                .join('')}
+            </div>
+          </div>
+        </div>
+
+        <aside class="panel nb-side-panel">
+          ${
+            state.phase === 'finished'
+              ? `
+            <div class="nb-phase-box">
+              <h2>🏆 Zafer: ${escapeHtml(sortedPlayers[0]?.name || '')}</h2>
+              <div class="trivia-podium">
+                ${sortedPlayers
+                  .map(
+                    (p, i) => `
+                  <div class="podium-row">
+                    <span>#${i + 1} ${escapeHtml(p.name)}</span>
+                    <strong>${getRegionScore(state, p.id)} puan</strong>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+              ${!isGuest ? '<button type="button" id="bf-rematch" class="btn-primary">Yeni Oyun Kur</button>' : ''}
+            </div>
+          `
+              : state.phase === 'expansion_q' || state.phase === 'battle_tiebreak'
+                ? `
+            <div class="nb-phase-box">
+              <h3>${state.phase === 'battle_tiebreak' ? '⚖️ Uzatma Tahmin Sorusu' : '📏 Toprak Fetih Tahmini'}</h3>
+              <p>${escapeHtml(numQ.question)}</p>
+              ${
+                myPlayer && !myPlayer.eliminated && myPlayer.estimate === null && (!state.isOnline || state.phase === 'expansion_q' || activeActorId === state.battle?.attackerId || activeActorId === state.battle?.defenderId)
+                  ? `
+                <form id="bf-est-form" class="checkout-form">
+                  <label class="field-label">Tahminin (${escapeHtml(myPlayer.name)}):</label>
+                  <input type="number" id="bf-est-input" required placeholder="Sayı yaz..." />
+                  <button type="submit" class="btn-primary">Tahmini Gönder</button>
+                </form>
+              `
+                  : `<div class="waiting-turn-banner">Diğer oyuncunun tahmini bekleniyor...</div>`
+              }
+            </div>
+          `
+                : state.phase === 'expansion_pick'
+                  ? `
+            <div class="nb-phase-box">
+              <h3>🚩 Toprak Seç!</h3>
+              <p><strong>${escapeHtml(myPlayer?.name || '')}</strong>, haritadan <strong>${state.expansionQueue[0]?.picksLeft || 1} adet</strong> boş (gri) bölge seç!</p>
+              ${state.isOnline && uiState.bfOnline.myPlayerId !== state.expansionQueue[0]?.playerId ? '<div class="waiting-turn-banner">Diğer oyuncunun seçimi bekleniyor...</div>' : ''}
+            </div>
+          `
+                  : state.phase === 'battle_select'
+                    ? `
+            <div class="nb-phase-box">
+              <h3>⚔️ Saldırı Sırası: ${escapeHtml(getActiveBfPlayer(state).name)}</h3>
+              <p class="hint">Sınırın olan bir rakip bölgeye veya 🏰 kalesine tıkla!</p>
+              ${state.isOnline && uiState.bfOnline.myPlayerId !== getActiveBfPlayer(state).id ? '<div class="waiting-turn-banner">Rakibin saldırısı bekleniyor...</div>' : ''}
+            </div>
+          `
+                    : state.phase === 'battle_mcq' && state.battle
+                      ? `
+            <div class="nb-phase-box">
+              <h3>🧠 Bilgi Düellosu</h3>
+              <p><strong>${escapeHtml(mcqQ.question)}</strong></p>
+              ${
+                myPlayer && myPlayer.mcqAnswer === null && (activeActorId === state.battle.attackerId || activeActorId === state.battle.defenderId)
+                  ? `
+                <p class="hint">Cevaplayan: <strong>${escapeHtml(myPlayer.name)}</strong></p>
+                <div class="bf-mcq-list">
+                  ${mcqQ.options
+                    .map(
+                      (opt, idx) => `
+                    <button type="button" class="btn-secondary" data-bf-mcq="${idx}">${['A', 'B', 'C', 'D'][idx]}) ${escapeHtml(opt)}</button>
+                  `
+                    )
+                    .join('')}
+                </div>
+              `
+                  : `<div class="waiting-turn-banner">Diğer düellocunun cevabı bekleniyor...</div>`
+              }
+            </div>
+          `
+                      : ''
+          }
+
+          <div class="nb-log-box">
+            <h4>Savaş Kayıtları</h4>
+            <ul>
+              ${state.logs.map((l) => `<li>${escapeHtml(l)}</li>`).join('')}
+            </ul>
+          </div>
+        </aside>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('bf-exit-home').addEventListener('click', () => {
+    leaveBilFethetOnlineSession();
+    uiState.bf = null;
+    uiState.bfGuestView = null;
+    uiState.screen = 'home';
+    render();
+  });
+
+  const estForm = document.getElementById('bf-est-form');
+  if (estForm) {
+    estForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      dispatchBf('estimate', { value: document.getElementById('bf-est-input').value });
+    });
+  }
+
+  document.querySelectorAll('[data-bf-reg]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const regId = btn.dataset.bfReg;
+      if (state.phase === 'expansion_pick') {
+        if (!state.isOnline || uiState.bfOnline.myPlayerId === state.expansionQueue[0]?.playerId) {
+          dispatchBf('pick_neutral', { regionId: regId });
+        }
+      } else if (state.phase === 'battle_select') {
+        if ((!state.isOnline || uiState.bfOnline.myPlayerId === getActiveBfPlayer(state).id) && battleNeighbors.has(regId)) {
+          dispatchBf('battle', { targetRegionId: regId });
+        }
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-bf-mcq]').forEach((b) => {
+    b.addEventListener('click', () => dispatchBf('mcq', { optionIndex: Number(b.dataset.bfMcq) }));
+  });
+
+  const rematchBtn = document.getElementById('bf-rematch');
+  if (rematchBtn) {
+    rematchBtn.addEventListener('click', () => {
+      leaveBilFethetOnlineSession();
+      uiState.bf = null;
+      uiState.screen = 'bf-setup';
+      render();
+    });
+  }
+}
+
 function render() {
   if (uiState.screen === 'home') {
     setUniverseBackdrop(null);
     renderHome();
+  } else if (uiState.screen === 'bf-setup') {
+    setUniverseBackdrop(null);
+    renderBfSetup();
+  } else if (uiState.screen === 'bf-lobby') {
+    setUniverseBackdrop(null);
+    renderBfLobby();
+  } else if (uiState.screen === 'bf-join') {
+    setUniverseBackdrop(null);
+    renderBfJoin();
+  } else if (uiState.screen === 'bil-fethet') {
+    setUniverseBackdrop(null);
+    renderBilFethet();
   } else if (uiState.screen === 'sp-setup') {
     setUniverseBackdrop(null);
     renderSongPopSetup();
