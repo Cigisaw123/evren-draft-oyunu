@@ -21,15 +21,74 @@ export const NEUTRAL_COLOR = {
   border: '#64748b',
 };
 
-const COUNTRY_NAMES = [
-  'Kuzeyova', 'Demirkale', 'Güneşeli', 'Yelkenli', 'Taşköprü', 'Altınvadi',
-  'Gölhisar', 'Bozkır', 'Kızıltepe', 'Zümrütbağ', 'Akdeniz', 'Karayaka',
+export const NOTEBOOK_THEMES = [
+  {
+    id: 'classic',
+    name: '📓 Klasik Kareli Defter',
+    paperClass: 'theme-classic',
+    countries: [
+      'Kuzeyova', 'Demirkale', 'Güneşeli', 'Yelkenli', 'Taşköprü', 'Altınvadi',
+      'Gölhisar', 'Bozkır', 'Kızıltepe', 'Zümrütbağ', 'Akdeniz', 'Karayaka',
+    ],
+  },
+  {
+    id: 'hp',
+    name: '⚡ Hogwarts & Büyücülük',
+    paperClass: 'theme-parchment',
+    countries: [
+      'Gryffindor Kulesi', 'Slytherin Zindanı', 'Hogsmeade', 'Yasak Orman',
+      'Diagon Yolu', 'Sihir Bakanlığı', 'Azkaban', 'Godric’s Hollow',
+      'Kara Göl', 'İhtiyaç Odası', 'Knockturn Yolu', 'Quidditch Sahası',
+    ],
+  },
+  {
+    id: 'lotr',
+    name: '💍 Orta Dünya (LOTR)',
+    paperClass: 'theme-parchment',
+    countries: [
+      'Gondor', 'Rohan', 'Shire', 'Mordor', 'Ayrıkvadi', 'Isengard',
+      'Moria', 'Lothlórien', 'Kuyutorman', 'Erebor', 'Angmar', 'Harad',
+    ],
+  },
+  {
+    id: 'marvel',
+    name: '🦸 Marvel Diyarları',
+    paperClass: 'theme-blueprint',
+    countries: [
+      'Wakanda', 'Asgard', 'Sokovia', 'Titan', 'Sakaar', 'Knowhere',
+      'Xandar', 'Madripoor', 'Latveria', 'Stark Kulesi', 'Vormir', 'Kamar-Taj',
+    ],
+  },
+  {
+    id: 'got',
+    name: '🐉 Westeros (GoT)',
+    paperClass: 'theme-parchment',
+    countries: [
+      'Winterfell', 'King’s Landing', 'Dragonstone', 'Casterly Rock',
+      'Highgarden', 'Dorne', 'The Wall', 'Braavos',
+      'Meereen', 'Pyke', 'Riverrun', 'The Eyrie',
+    ],
+  },
+  {
+    id: 'turkey',
+    name: '🇹🇷 Anadolu & Bölgeler',
+    paperClass: 'theme-classic',
+    countries: [
+      'Marmara', 'Ege', 'İç Anadolu', 'Karadeniz', 'Akdeniz', 'Kapadokya',
+      'Trakya', 'Çukurova', 'Mezopotamya', 'Doğu Anadolu', 'Güneydoğu', 'Likya',
+    ],
+  },
 ];
+
+export function getNotebookTheme(themeId) {
+  return NOTEBOOK_THEMES.find((t) => t.id === themeId) || NOTEBOOK_THEMES[0];
+}
 
 /**
  * Voronoi + hafif rastgele bozulma ile kareli defter üzerinde farklı boyutlarda ülkeler üretir.
  */
-export function generateNotebookMap({ cols = 16, rows = 12, countryCount = 10 }) {
+export function generateNotebookMap({ cols = 16, rows = 12, countryCount = 10, themeId = 'classic' }) {
+  const theme = getNotebookTheme(themeId);
   const seeds = [];
   const usedKey = new Set();
   while (seeds.length < countryCount) {
@@ -42,7 +101,7 @@ export function generateNotebookMap({ cols = 16, rows = 12, countryCount = 10 })
     usedKey.add(key);
     seeds.push({
       id: `c${seeds.length + 1}`,
-      name: COUNTRY_NAMES[seeds.length] || `Ülke ${seeds.length + 1}`,
+      name: theme.countries[seeds.length] || `Ülke ${seeds.length + 1}`,
       r,
       c,
       weight: 0.75 + Math.random() * 0.65, // Farklı ebatlar için ağırlık
@@ -70,7 +129,12 @@ export function generateNotebookMap({ cols = 16, rows = 12, countryCount = 10 })
     }
   }
 
-  return { cols, rows, grid, countries: seeds.map((s) => ({ id: s.id, name: s.name })) };
+  return {
+    cols,
+    rows,
+    grid,
+    countries: seeds.map((s) => ({ id: s.id, name: s.name, seedR: s.r, seedC: s.c })),
+  };
 }
 
 export function createNotebookState({
@@ -78,10 +142,15 @@ export function createNotebookState({
   countryCount = 10,
   cols = 16,
   rows = 12,
+  themeId = 'classic',
   isOnline = false,
 }) {
-  const map = generateNotebookMap({ cols, rows, countryCount });
+  const map = generateNotebookMap({ cols, rows, countryCount, themeId });
+  const theme = getNotebookTheme(themeId);
   return {
+    themeId: theme.id,
+    themeName: theme.name,
+    paperClass: theme.paperClass,
     isOnline,
     phase: 'picking', // 'picking' | 'attack_select' | 'duel' | 'claim' | 'finished'
     cols: map.cols,

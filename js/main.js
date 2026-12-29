@@ -48,6 +48,7 @@ import {
 } from './trivia.js';
 import {
   NEUTRAL_COLOR,
+  NOTEBOOK_THEMES,
   PLAYER_COLORS,
   confirmClaim,
   createNotebookState,
@@ -143,6 +144,7 @@ const uiState = {
   },
   triviaLocalTurn: 0,
   nbSetup: {
+    themeId: 'classic',
     countryCount: 10,
     mapSize: 'medium', // 'medium' (16x12) | 'large' (20x14)
     playerCount: 2,
@@ -3338,7 +3340,7 @@ function renderNotebookSetup() {
       <header class="topbar">
         <div class="topbar-brand">
           <button type="button" id="nb-back-home" class="btn-secondary">← Ana Sayfa</button>
-          <span class="universe-pill">📓 Kareli Defter: Ülke Savaşı</span>
+          <span class="universe-pill">${escapeHtml(state.themeName || '📓 Kareli Defter: Ülke Savaşı')}</span>
         </div>
         <div class="topbar-actions">
           <button type="button" id="nb-go-join" class="btn-secondary">Oda Koduyla Katıl →</button>
@@ -3348,6 +3350,19 @@ function renderNotebookSetup() {
       <section class="panel setup-panel">
         <h2>Defter & Savaş Kuralları</h2>
         <p class="hint">Kareli haritada ülkeler oluşturulur. Sınırı olan ülkeye X karelik savaş aç, rastgele kitap sayfasının birler basamağıyla kazan ve kareleri istediğin şekilde seç!</p>
+
+        <div class="field-group">
+          <label class="field-label">Harita Teması (Ülkeler / Diyarlar)</label>
+          <div class="filter-row" style="justify-content:flex-start;">
+            ${NOTEBOOK_THEMES.map(
+              (t) => `
+              <button type="button" class="chip ${s.themeId === t.id ? 'active' : ''}" data-nb-theme="${t.id}">
+                ${escapeHtml(t.name)}
+              </button>
+            `
+            ).join('')}
+          </div>
+        </div>
 
         <div class="setup-row-2">
           <div class="field-group">
@@ -3432,6 +3447,13 @@ function renderNotebookSetup() {
     render();
   });
 
+  document.querySelectorAll('[data-nb-theme]').forEach((b) => {
+    b.addEventListener('click', () => {
+      s.themeId = b.dataset.nbTheme;
+      renderNotebookSetup();
+    });
+  });
+
   document.querySelectorAll('[data-nb-countries]').forEach((b) => {
     b.addEventListener('click', () => {
       s.countryCount = Number(b.dataset.nbCountries);
@@ -3487,6 +3509,7 @@ function renderNotebookSetup() {
         countryCount: s.countryCount,
         cols,
         rows,
+        themeId: s.themeId,
         isOnline: false,
       });
       uiState.nbSelectedTarget = null;
@@ -3590,6 +3613,7 @@ function renderNotebookLobby() {
       countryCount: s.countryCount,
       cols,
       rows,
+      themeId: s.themeId,
       isOnline: true,
     });
     syncNotebookHost();
@@ -3715,7 +3739,7 @@ function renderNotebook() {
       <header class="topbar">
         <div class="topbar-brand">
           <button type="button" id="nb-exit-home" class="btn-secondary">← Ana Sayfa</button>
-          <span class="universe-pill">📓 Kareli Defter: Ülke Savaşı</span>
+          <span class="universe-pill">${escapeHtml(state.themeName || '📓 Kareli Defter: Ülke Savaşı')}</span>
         </div>
         <div class="topbar-actions">
           <span class="topbar-title">Sıra: <strong style="color:${activePlayer.color.border}">${escapeHtml(activePlayer.name)}</strong></span>
@@ -3742,46 +3766,58 @@ function renderNotebook() {
       </div>
 
       <div class="nb-main-layout">
-        <div class="nb-paper-wrap">
+        <div class="nb-paper-wrap ${escapeHtml(state.paperClass || 'theme-classic')}">
           <div class="nb-paper-margin"></div>
-          <div class="nb-grid" style="grid-template-columns: repeat(${state.cols}, minmax(0, 1fr));">
-            ${state.grid
-              .map((row, r) =>
-                row
-                  .map((cell, c) => {
-                    const key = `${r},${c}`;
-                    const vis = getOwnerVisual(cell.ownerId);
-                    const topSame = r > 0 && state.grid[r - 1][c].ownerId === cell.ownerId;
-                    const leftSame = c > 0 && state.grid[r][c - 1].ownerId === cell.ownerId;
-                    const rightSame = c < state.cols - 1 && state.grid[r][c + 1].ownerId === cell.ownerId;
-                    const bottomSame = r < state.rows - 1 && state.grid[r + 1][c].ownerId === cell.ownerId;
+          <div class="nb-grid-stage">
+            <div class="nb-grid" style="grid-template-columns: repeat(${state.cols}, minmax(0, 1fr));">
+              ${state.grid
+                .map((row, r) =>
+                  row
+                    .map((cell, c) => {
+                      const key = `${r},${c}`;
+                      const vis = getOwnerVisual(cell.ownerId);
+                      const topSame = r > 0 && state.grid[r - 1][c].ownerId === cell.ownerId;
+                      const leftSame = c > 0 && state.grid[r][c - 1].ownerId === cell.ownerId;
+                      const rightSame = c < state.cols - 1 && state.grid[r][c + 1].ownerId === cell.ownerId;
+                      const bottomSame = r < state.rows - 1 && state.grid[r + 1][c].ownerId === cell.ownerId;
 
-                    const isTargetNeighbor = state.phase === 'attack_select' && neighbors.has(cell.ownerId);
-                    const isSelectedTarget = state.phase === 'attack_select' && uiState.nbSelectedTarget === cell.ownerId;
-                    const isClaimable = claimableSet.has(key);
-                    const isSelectedClaim = selectedClaimSet.has(key);
+                      const isTargetNeighbor = state.phase === 'attack_select' && neighbors.has(cell.ownerId);
+                      const isSelectedTarget = state.phase === 'attack_select' && uiState.nbSelectedTarget === cell.ownerId;
+                      const isClaimable = claimableSet.has(key);
+                      const isSelectedClaim = selectedClaimSet.has(key);
 
-                    return `
-                      <button
-                        type="button"
-                        class="nb-cell ${isTargetNeighbor ? 'neighbor-target' : ''} ${isSelectedTarget ? 'selected-target' : ''} ${isClaimable ? 'claimable' : ''} ${isSelectedClaim ? 'claim-picked' : ''}"
-                        data-nb-r="${r}"
-                        data-nb-c="${c}"
-                        data-nb-owner="${escapeHtml(cell.ownerId)}"
-                        title="${escapeHtml(vis.name)}"
-                        style="
-                          background:${isSelectedClaim ? (d?.winnerId.startsWith('p') ? getOwnerVisual(d.winnerId).color.bg : 'rgba(148,163,184,0.45)') : vis.bg};
-                          border-top: ${topSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
-                          border-left: ${leftSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
-                          border-right: ${rightSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
-                          border-bottom: ${bottomSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
-                        "
-                      ></button>
-                    `;
-                  })
-                  .join('')
-              )
-              .join('')}
+                      return `
+                        <button
+                          type="button"
+                          class="nb-cell ${isTargetNeighbor ? 'neighbor-target' : ''} ${isSelectedTarget ? 'selected-target' : ''} ${isClaimable ? 'claimable' : ''} ${isSelectedClaim ? 'claim-picked' : ''}"
+                          data-nb-r="${r}"
+                          data-nb-c="${c}"
+                          data-nb-owner="${escapeHtml(cell.ownerId)}"
+                          title="${escapeHtml(vis.name)}"
+                          style="
+                            background:${isSelectedClaim ? (d?.winnerId.startsWith('p') ? getOwnerVisual(d.winnerId).color.bg : 'rgba(148,163,184,0.45)') : vis.bg};
+                            border-top: ${topSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                            border-left: ${leftSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                            border-right: ${rightSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                            border-bottom: ${bottomSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                          "
+                        ></button>
+                      `;
+                    })
+                    .join('')
+                )
+                .join('')}
+            </div>
+            <div class="nb-country-labels">
+              ${state.countries
+                .filter((ct) => ct.seedR !== undefined && ct.seedC !== undefined)
+                .map((ct) => {
+                  const topPct = ((ct.seedR + 0.5) / state.rows) * 100;
+                  const leftPct = ((ct.seedC + 0.5) / state.cols) * 100;
+                  return `<span class="nb-country-tag" style="top:${topPct}%; left:${leftPct}%;">${escapeHtml(ct.name)}</span>`;
+                })
+                .join('')}
+            </div>
           </div>
         </div>
 
