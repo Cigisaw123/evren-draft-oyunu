@@ -33,12 +33,22 @@ export const NOTEBOOK_THEMES = [
   },
   {
     id: 'hp',
-    name: '⚡ Hogwarts & Büyücülük',
+    name: '⚡ Büyücülük Britanya’sı (HP)',
     paperClass: 'theme-parchment',
     countries: [
-      'Gryffindor Kulesi', 'Slytherin Zindanı', 'Hogsmeade', 'Yasak Orman',
-      'Diagon Yolu', 'Sihir Bakanlığı', 'Azkaban', 'Godric’s Hollow',
-      'Kara Göl', 'İhtiyaç Odası', 'Knockturn Yolu', 'Quidditch Sahası',
+      'Hogwarts', 'Hogsmeade', 'Sihir Bakanlığı', 'Azkaban',
+      'Godric’s Hollow', 'Malfoy Malikanesi', 'Kovuk (The Burrow)', 'Grimmauld No: 12',
+      'Little Hangleton', 'Diagon Yolu', 'St. Mungo', 'Yasak Orman',
+    ],
+  },
+  {
+    id: 'hp_world',
+    name: '🌍 Büyücülük Dünyası (Okullar & Kaleler)',
+    paperClass: 'theme-parchment',
+    countries: [
+      'Hogwarts (İskoçya)', 'Beauxbatons (Fransa)', 'Durmstrang (Kuzey)', 'Ilvermorny (ABD)',
+      'Castelobruxo (Brezilya)', 'Uagadou (Uganda)', 'Mahoutokoro (Japonya)', 'Koldovstoretz (Rusya)',
+      'Nurmengard (Avusturya)', 'MACUSA (New York)', 'Place Cachée (Paris)', 'Arnavutluk Ormanı',
     ],
   },
   {
