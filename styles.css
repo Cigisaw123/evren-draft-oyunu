@@ -3138,3 +3138,51 @@ body[data-universe] .summary-card {
   text-align: left;
   width: 100%;
 }
+
+/* ===== Bil ve Fethet Tematik Harita & Bölge İllüstrasyonları ===== */
+.bf-themed-wrap {
+  background-color: #0b1120 !important;
+}
+
+.bf-themed-wrap .nb-grid {
+  position: relative;
+  z-index: 1;
+  background: rgba(11, 17, 32, 0.42);
+  border-color: rgba(234, 179, 8, 0.45);
+}
+
+.bf-map-backdrop {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.42;
+  filter: saturate(1.1) contrast(1.05);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bf-landmark-wrap {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.bf-landmark-wrap .nb-country-tag {
+  position: static;
+  transform: none;
+  background: rgba(11, 17, 32, 0.86);
+  border: 1px solid rgba(253, 230, 138, 0.35);
+}
+
+.bf-landmark-svg {
+  width: 44px;
+  height: 44px;
+  opacity: 0.72;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.75));
+}

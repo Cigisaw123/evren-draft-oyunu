@@ -80,6 +80,7 @@ import {
   submitBfEstimate,
   submitBfMcqAnswer,
 } from './bil-fethet.js';
+import { getRegionLandmarkSvg, getThemeMapBackdrop } from './map-visuals.js';
 import { LEGAL_DOCS, SELLER_INFO } from './legal-pages.js';
 import {
   PLANS,
@@ -5156,7 +5157,8 @@ function renderBilFethet() {
       </div>
 
       <div class="nb-main-layout">
-        <div class="nb-paper-wrap ${escapeHtml(state.paperClass || 'theme-classic')}">
+        <div class="nb-paper-wrap bf-themed-wrap ${escapeHtml(state.paperClass || 'theme-classic')}">
+          ${getThemeMapBackdrop(state.themeId) ? `<div class="bf-map-backdrop" style="background-image:url('${getThemeMapBackdrop(state.themeId)}')"></div>` : ''}
           <div class="nb-paper-margin"></div>
           <div class="nb-grid-stage">
             <div class="nb-grid" style="grid-template-columns: repeat(${state.cols}, minmax(0, 1fr));">
@@ -5182,10 +5184,10 @@ function renderBilFethet() {
                           title="${escapeHtml(reg.name)}"
                           style="
                             background:${col.bg};
-                            border-top: ${topSame ? '1px solid rgba(100,116,139,0.2)' : `2px solid ${col.border}`};
-                            border-left: ${leftSame ? '1px solid rgba(100,116,139,0.2)' : `2px solid ${col.border}`};
-                            border-right: ${rightSame ? '1px solid rgba(100,116,139,0.2)' : `2px solid ${col.border}`};
-                            border-bottom: ${bottomSame ? '1px solid rgba(100,116,139,0.2)' : `2px solid ${col.border}`};
+                            border-top: ${topSame ? '1px solid rgba(255,255,255,0.1)' : `2px solid ${col.border}`};
+                            border-left: ${leftSame ? '1px solid rgba(255,255,255,0.1)' : `2px solid ${col.border}`};
+                            border-right: ${rightSame ? '1px solid rgba(255,255,255,0.1)' : `2px solid ${col.border}`};
+                            border-bottom: ${bottomSame ? '1px solid rgba(255,255,255,0.1)' : `2px solid ${col.border}`};
                           "
                         ></button>
                       `;
@@ -5199,7 +5201,12 @@ function renderBilFethet() {
                 .map((reg) => {
                   const topPct = ((reg.seedR + 0.5) / state.rows) * 100;
                   const leftPct = ((reg.seedC + 0.5) / state.cols) * 100;
-                  return `<span class="nb-country-tag" style="top:${topPct}%; left:${leftPct}%;">${reg.isCastle ? `🏰(${reg.shields}) ` : ''}${escapeHtml(reg.name)}</span>`;
+                  return `
+                    <div class="bf-landmark-wrap" style="top:${topPct}%; left:${leftPct}%;">
+                      ${getRegionLandmarkSvg(reg.name)}
+                      <span class="nb-country-tag">${reg.isCastle ? `🏰(${reg.shields}) ` : ''}${escapeHtml(reg.name)}</span>
+                    </div>
+                  `;
                 })
                 .join('')}
             </div>
