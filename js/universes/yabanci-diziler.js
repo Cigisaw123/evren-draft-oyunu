@@ -124,6 +124,20 @@ export const yabanciDizilerUniverse = {
       "faction": "Komedi",
       "title": "Nine-Nine! • 2013",
       "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/Brooklyn_Nine-Nine_Logo.png/330px-Brooklyn_Nine-Nine_Logo.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yd-18",
+      "name": "Glee",
+      "faction": "Müzikal & Komedi",
+      "title": "New Directions • 2009",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Glee_%28Ryan_Murphy_Television%29_logo.svg/330px-Glee_%28Ryan_Murphy_Television%29_logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "yd-19",
+      "name": "New Girl",
+      "faction": "Komedi",
+      "title": "Jess & Loft Ekibi • 2011",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/NewGirlTitlesS5.jpg/330px-NewGirlTitlesS5.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     }
   ]
 };

@@ -80,7 +80,7 @@ import {
   submitBfEstimate,
   submitBfMcqAnswer,
 } from './bil-fethet.js';
-import { getRegionLandmarkSvg, getThemeMapBackdrop } from './map-visuals.js';
+import { getRegionLandmarkSvg, getRegionPhotoUrl, getThemeMapBackdrop } from './map-visuals.js';
 import { LEGAL_DOCS, SELLER_INFO } from './legal-pages.js';
 import {
   PLANS,
@@ -3357,7 +3357,7 @@ function renderTrivia() {
             }
           `
                 : `
-            ${q.image ? `<div class="tr-q-img-wrap"><img src="${escapeHtml(q.image)}" alt="Soru Görseli" class="tr-q-img" /></div>` : ''}
+            ${q.image ? `<div class="tr-q-img-wrap"><img src="${escapeHtml(q.image)}" alt="Soru Görseli" class="tr-q-img" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${escapeHtml(buildFallbackSvgDataUrl({ name: q.categoryLabel || 'Soru', faction: 'Evren' }))}';" /></div>` : ''}
             <h2 class="tr-q-text">${escapeHtml(q.question)}</h2>
             ${
               state.mode === 'bidding' && state.phase === 'question'
@@ -3375,7 +3375,7 @@ function renderTrivia() {
                     (opt, idx) => `
                   <button type="button" class="tr-opt-btn opt-${idx}" data-tr-opt="${idx}">
                     <span class="tr-opt-letter">${['A', 'B', 'C', 'D'][idx]}</span>
-                    ${q.optionImages?.[idx] ? `<img src="${escapeHtml(q.optionImages[idx])}" alt="" class="tr-opt-thumb" />` : ''}
+                    ${q.optionImages?.[idx] ? `<img src="${escapeHtml(q.optionImages[idx])}" alt="" class="tr-opt-thumb" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${escapeHtml(buildFallbackSvgDataUrl({ name: opt, faction: q.categoryLabel || 'Kart' }))}';" />` : ''}
                     <span>${escapeHtml(opt)}</span>
                   </button>
                 `
@@ -3392,7 +3392,7 @@ function renderTrivia() {
                     (opt, idx) => `
                   <div class="tr-opt-btn opt-${idx} ${idx === q.correctIndex ? 'correct' : 'dimmed'}">
                     <span class="tr-opt-letter">${['A', 'B', 'C', 'D'][idx]}</span>
-                    ${q.optionImages?.[idx] ? `<img src="${escapeHtml(q.optionImages[idx])}" alt="" class="tr-opt-thumb" />` : ''}
+                    ${q.optionImages?.[idx] ? `<img src="${escapeHtml(q.optionImages[idx])}" alt="" class="tr-opt-thumb" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${escapeHtml(buildFallbackSvgDataUrl({ name: opt, faction: q.categoryLabel || 'Kart' }))}';" />` : ''}
                     <span>${escapeHtml(opt)}</span>
                   </div>
                 `
@@ -3851,9 +3851,14 @@ function renderNotebook() {
 
   const getOwnerVisual = (ownerId) => {
     const p = state.players.find((x) => x.id === ownerId);
-    if (p) return { name: p.name, color: p.color };
+    if (p) {
+      const startC = state.countries.find((ct) => ct.id === p.startingCountryId);
+      const photo = startC ? getRegionPhotoUrl(startC.name) : null;
+      return { name: p.name, color: p.color, photo };
+    }
     const c = state.countries.find((x) => x.id === ownerId);
-    return { name: c ? `${c.name} (Tarafsız)` : 'Tarafsız', color: NEUTRAL_COLOR };
+    const photo = c ? getRegionPhotoUrl(c.name) : null;
+    return { name: c ? `${c.name} (Tarafsız)` : 'Tarafsız', color: NEUTRAL_COLOR, photo };
   };
 
   const neighbors = state.phase === 'attack_select' ? new Set(getNeighborOwners(state, activePlayer.id)) : new Set();
@@ -3922,6 +3927,15 @@ function renderNotebook() {
                       const isClaimable = claimableSet.has(key);
                       const isSelectedClaim = selectedClaimSet.has(key);
 
+                      const tintColor = isSelectedClaim
+                        ? (d?.winnerId.startsWith('p') ? getOwnerVisual(d.winnerId).color.bg : 'rgba(148,163,184,0.45)')
+                        : vis.color.bg;
+                      const posX = state.cols > 1 ? ((c / (state.cols - 1)) * 100).toFixed(3) : 0;
+                      const posY = state.rows > 1 ? ((r / (state.rows - 1)) * 100).toFixed(3) : 0;
+                      const photoStyle = vis.photo
+                        ? `background-image:url('${escapeHtml(vis.photo)}'); background-size:${state.cols * 100}% ${state.rows * 100}%; background-position:${posX}% ${posY}%; box-shadow: inset 0 0 0 999px ${tintColor};`
+                        : `background:${tintColor};`;
+
                       return `
                         <button
                           type="button"
@@ -3931,11 +3945,11 @@ function renderNotebook() {
                           data-nb-owner="${escapeHtml(cell.ownerId)}"
                           title="${escapeHtml(vis.name)}"
                           style="
-                            background:${isSelectedClaim ? (d?.winnerId.startsWith('p') ? getOwnerVisual(d.winnerId).color.bg : 'rgba(148,163,184,0.45)') : vis.color.bg};
-                            border-top: ${topSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
-                            border-left: ${leftSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
-                            border-right: ${rightSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
-                            border-bottom: ${bottomSame ? '1px solid rgba(100,116,139,0.22)' : `2px solid ${vis.color.border}`};
+                            ${photoStyle}
+                            border-top: ${topSame ? '1px solid rgba(255,255,255,0.12)' : `2px solid ${vis.color.border}`};
+                            border-left: ${leftSame ? '1px solid rgba(255,255,255,0.12)' : `2px solid ${vis.color.border}`};
+                            border-right: ${rightSame ? '1px solid rgba(255,255,255,0.12)' : `2px solid ${vis.color.border}`};
+                            border-bottom: ${bottomSame ? '1px solid rgba(255,255,255,0.12)' : `2px solid ${vis.color.border}`};
                           "
                         ></button>
                       `;
@@ -4567,8 +4581,7 @@ function renderSongPop() {
   const r = getCurrentSongPopRound(state);
   let myPlayerId = uiState.spOnline.myPlayerId;
   if (!state.isOnline) {
-    const waiting = state.players.find((p) => p.answerIndex === null);
-    myPlayerId = waiting ? waiting.id : state.players[0].id;
+    myPlayerId = state.players[state.turnIndex || 0]?.id || state.players[0].id;
   }
   const myPlayer = state.players.find((p) => p.id === myPlayerId);
 
@@ -4674,7 +4687,7 @@ function renderSongPop() {
                 ? `<div class="waiting-turn-banner">Tahminin alındı! Diğer oyuncular bekleniyor...</div>`
                 : `
             <div class="sp-reveal-cover">
-              <img src="${escapeHtml(r.image)}" alt="${escapeHtml(r.fullName)}" class="sp-cover-img" />
+              <img src="${escapeHtml(r.image)}" alt="${escapeHtml(r.fullName)}" class="sp-cover-img" referrerpolicy="no-referrer" onerror="this.onerror=null;this.src='${escapeHtml(buildFallbackSvgDataUrl({ name: r.fullName, faction: r.faction || 'Müzik' }))}';" />
               <div>
                 <strong>${escapeHtml(r.fullName)}</strong>
                 <div class="hint">${escapeHtml(r.faction)}${r.title ? ` • ${escapeHtml(r.title)}` : ''}</div>
@@ -4694,7 +4707,7 @@ function renderSongPop() {
             </div>
             <div class="tr-reveal-box">
               <strong>${escapeHtml(state.lastSummary)}</strong>
-              ${!isGuest ? '<button type="button" id="sp-next-round" class="btn-primary">Sonraki Şarkı →</button>' : '<span class="hint">Oda sahibinin sonraki şarkıya geçmesi bekleniyor...</span>'}
+              ${!isGuest ? `<button type="button" id="sp-next-round" class="btn-primary">${state.isOnline ? 'Sonraki Şarkı →' : 'Sonraki Oyuncu (Yeni Şarkı) →'}</button>` : '<span class="hint">Oda sahibinin sonraki şarkıya geçmesi bekleniyor...</span>'}
             </div>
           `
           }
@@ -5176,14 +5189,21 @@ function renderBilFethet() {
                       const isPickableNeutral = state.phase === 'expansion_pick' && !reg.ownerId;
                       const isAttackable = state.phase === 'battle_select' && battleNeighbors.has(reg.id);
 
+                      const regPhoto = getRegionPhotoUrl(reg.name);
+                      const posX = state.cols > 1 ? ((c / (state.cols - 1)) * 100).toFixed(3) : 0;
+                      const posY = state.rows > 1 ? ((r / (state.rows - 1)) * 100).toFixed(3) : 0;
+                      const bfPhotoStyle = regPhoto
+                        ? `background-image:url('${escapeHtml(regPhoto)}'); background-size:${state.cols * 100}% ${state.rows * 100}%; background-position:${posX}% ${posY}%; box-shadow: inset 0 0 0 999px ${col.bg};`
+                        : `background:${col.bg};`;
+
                       return `
                         <button
                           type="button"
-                          class="nb-cell ${isPickableNeutral ? 'claimable' : ''} ${isAttackable ? 'neighbor-target' : ''}"
+                          class="nb-cell ${isPickableNeutral ? 'claimable' : ''} ${isAttackable ? 'neighbor-target bf-siege-target' : ''}"
                           data-bf-reg="${escapeHtml(reg.id)}"
                           title="${escapeHtml(reg.name)}"
                           style="
-                            background:${col.bg};
+                            ${bfPhotoStyle}
                             border-top: ${topSame ? '1px solid rgba(255,255,255,0.1)' : `2px solid ${col.border}`};
                             border-left: ${leftSame ? '1px solid rgba(255,255,255,0.1)' : `2px solid ${col.border}`};
                             border-right: ${rightSame ? '1px solid rgba(255,255,255,0.1)' : `2px solid ${col.border}`};
@@ -5201,10 +5221,16 @@ function renderBilFethet() {
                 .map((reg) => {
                   const topPct = ((reg.seedR + 0.5) / state.rows) * 100;
                   const leftPct = ((reg.seedC + 0.5) / state.cols) * 100;
+                  const shieldsHtml = reg.isCastle
+                    ? `<div class="bf-castle-marker">
+                        <span class="bf-castle-icon">🏰</span>
+                        <span class="bf-shields-row">${'🛡️'.repeat(reg.shields)}</span>
+                      </div>`
+                    : '';
                   return `
                     <div class="bf-landmark-wrap" style="top:${topPct}%; left:${leftPct}%;">
-                      ${getRegionLandmarkSvg(reg.name)}
-                      <span class="nb-country-tag">${reg.isCastle ? `🏰(${reg.shields}) ` : ''}${escapeHtml(reg.name)}</span>
+                      ${shieldsHtml}
+                      <span class="nb-country-tag">${escapeHtml(reg.name)}</span>
                     </div>
                   `;
                 })

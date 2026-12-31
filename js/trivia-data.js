@@ -666,10 +666,24 @@ const CATEGORY_TO_UNIVERSE_IDS = {
   cinema: ['hollywood', 'yesilcam', 'sanatcilar', 'yabanci-diziler', 'turk-dizileri', 'harry-potter', 'lotr', 'marvel', 'dc', 'got'],
 };
 
+const PEER_UNIVERSE_GROUPS = [
+  ['harry-potter', 'lotr', 'got', 'marvel', 'dc'],
+  ['hollywood', 'yesilcam', 'sanatcilar', 'yabanci-diziler', 'turk-dizileri'],
+  ['yerli-sarkilar', 'yabanci-sarkilar', 'sarkicilar'],
+  ['yemekler', 'tatlilar', 'icecekler', 'kahvaltiliklar', 'meyve-sebze'],
+  ['futbol', 'super-lig', 'nba', 'formula1'],
+];
+
+function getPeerUniverses(universes, uniId) {
+  const group = PEER_UNIVERSE_GROUPS.find((g) => g.includes(uniId));
+  if (!group) return [];
+  return universes.filter((x) => x.id !== uniId && group.includes(x.id) && x.characters?.length >= 2);
+}
+
 /**
  * Mevcut 34 evrenlik görselli havuzdan 3 farklı türde soru üretir:
  *  1. Görseldeki Kimdir / Nedir? (Zorluk 'hard' ise aynı alt gruptan çeldiriciler seçer)
- *  2. 🎭 Sahtekarı Bul (Odd One Out): 4 kart içinden farklı evrenden/gruptan olanı bul!
+ *  2. 🎭 Sahtekarı Bul (Odd One Out): Öncelikle AYNI evrenin alt grubundan (faction) veya yalnızca yakın eş evrenlerden!
  *  3. 🔗 Grup / Evren Eşleştirme
  */
 export function buildVisualTriviaQuestions(universes, count = 12, { categoryId = 'all', difficulty = 'mixed' } = {}) {
@@ -694,10 +708,43 @@ export function buildVisualTriviaQuestions(universes, count = 12, { categoryId =
     const image = getCharacterImageSrc(target);
     const format = i % 3;
 
-    if (format === 1 && universes.length >= 4) {
-      // Tip 2: 🎭 Sahtekarı Bul (Odd One Out)
+    if (format === 1) {
+      // Tip 2A: Aynı evren içindeki alt gruptan (faction) Sahtekarı Bul
+      const factionCounts = {};
+      for (const c of chars) {
+        if (c.faction) factionCounts[c.faction] = (factionCounts[c.faction] || 0) + 1;
+      }
+      const richFactions = Object.keys(factionCounts).filter((f) => factionCounts[f] >= 3);
+      if (richFactions.length >= 2) {
+        const chosenFaction = shuffleArray(richFactions)[0];
+        const sameFac = chars.filter((c) => c.faction === chosenFaction).slice(0, 3);
+        const impostor = chars.find((c) => c.faction && c.faction !== chosenFaction);
+        if (sameFac.length === 3 && impostor) {
+          const rawOpts = shuffleArray([
+            ...sameFac.map((c) => ({ ...c, isImp: false })),
+            { ...impostor, isImp: true },
+          ]);
+          const correctIndex = rawOpts.findIndex((o) => o.isImp);
+          questions.push({
+            id: `vis-odd-fac-${u.id}-${impostor.id}-${i}`,
+            category: categoryId === 'all' ? 'visual' : categoryId,
+            categoryLabel: `${u.name} • Sahtekarı Bul`,
+            difficulty: qDiff,
+            type: 'odd_one_out',
+            question: `${u.name} evrenindeki bu 4 karttan hangisi "${chosenFaction}" grubuna AİT DEĞİLDİR?`,
+            options: rawOpts.map((o) => o.name),
+            optionImages: rawOpts.map((o) => getCharacterImageSrc(o)),
+            correctIndex,
+            funFact: `${impostor.name} aslında "${impostor.faction}" grubundandır!`,
+          });
+          continue;
+        }
+      }
+
+      // Tip 2B: Yakın eş evrenden Sahtekarı Bul (asla HP ile Yemek/Müzik karıştırılmaz)
+      const peers = getPeerUniverses(universes, u.id);
+      const otherUni = shuffleArray(peers)[0];
       const sameGroup = chars.filter((c) => c.id !== target.id);
-      const otherUni = shuffleArray(universes.filter((x) => x.id !== u.id && x.characters?.length >= 2))[0];
       if (sameGroup.length >= 3 && otherUni) {
         const impostor = shuffleArray(otherUni.characters)[0];
         const rawOpts = shuffleArray([
@@ -713,7 +760,7 @@ export function buildVisualTriviaQuestions(universes, count = 12, { categoryId =
           categoryLabel: `${u.name} • Sahtekarı Bul`,
           difficulty: qDiff,
           type: 'odd_one_out',
-          question: `Aşağıdaki 4 karttan hangisi "${u.name}" evrenine AİT DEĞİLDİR (Sahtekar)?`,
+          question: `Aşağıdaki 4 karttan hangisi "${u.name}" evrenine AİT DEĞİLDİR?`,
           options: rawOpts.map((o) => o.name),
           optionImages: rawOpts.map((o) => getCharacterImageSrc(o)),
           correctIndex,

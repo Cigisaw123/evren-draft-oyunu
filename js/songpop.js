@@ -108,10 +108,12 @@ export function createSongPopState({
   isOnline = false,
 }) {
   const pl = SONGPOP_PLAYLISTS.find((p) => p.id === playlistId) || SONGPOP_PLAYLISTS[0];
+  // Aynı cihazda (isOnline=false) kopya çekilmemesi için her oyuncuya her turda FARKLI şarkı üretilir!
+  const totalRoundsNeeded = isOnline ? roundCount : roundCount * Math.max(2, players.length);
   const rounds = buildSongPopRounds({
     playlistId,
     questionType,
-    roundCount,
+    roundCount: totalRoundsNeeded,
     yerliUniverse,
     yabanciUniverse,
   });
@@ -123,6 +125,7 @@ export function createSongPopState({
     isOnline,
     phase: 'playing', // 'playing' | 'reveal' | 'finished'
     roundIndex: 0,
+    turnIndex: 0, // local modda şu an sırası gelen oyuncu indeksi
     roundStartedAt: Date.now(),
     rounds,
     players: players.map((p, idx) => ({
@@ -150,10 +153,30 @@ export function submitSongPopAnswer(state, playerId, optionIndex) {
   player.answerIndex = optionIndex;
   player.answeredAt = Date.now();
 
-  if (state.players.every((p) => p.answerIndex !== null)) {
-    const r = getCurrentSongPopRound(state);
-    if (!r) return state;
+  const r = getCurrentSongPopRound(state);
+  if (!r) return state;
 
+  if (!state.isOnline) {
+    // Aynı cihazda: aktif oyuncu kendi şarkısını cevaplar ve sonucu hemen görür; sonraki oyuncu farklı şarkı alır!
+    player.lastDelta = 0;
+    if (player.answerIndex === r.correctIndex) {
+      const elapsedSec = Math.max(0, ((player.answeredAt || Date.now()) - state.roundStartedAt) / 1000);
+      const speedBonus = Math.max(0, Math.round(150 - elapsedSec * 6));
+      const mult = player.streak >= 2 ? 1.5 : 1;
+      const pts = Math.round((100 + speedBonus) * mult);
+      player.score += pts;
+      player.lastDelta = pts;
+      player.streak += 1;
+      state.lastSummary = `✅ ${player.name} doğru bildi! (+${pts} puan)`;
+    } else {
+      player.streak = 0;
+      state.lastSummary = `❌ ${player.name} bilemedi!`;
+    }
+    state.phase = 'reveal';
+    return state;
+  }
+
+  if (state.players.every((p) => p.answerIndex !== null)) {
     state.players.forEach((p) => {
       p.lastDelta = 0;
       if (p.answerIndex === r.correctIndex) {
@@ -186,6 +209,9 @@ export function nextSongPopRound(state) {
     return state;
   }
   state.roundIndex += 1;
+  if (!state.isOnline) {
+    state.turnIndex = (state.turnIndex + 1) % state.players.length;
+  }
   state.roundStartedAt = Date.now();
   state.lastSummary = '';
   state.players.forEach((p) => {
