@@ -32,6 +32,9 @@ import { bilimInsanlariUniverse } from './bilim-insanlari.js';
 import { ulkelerUniverse } from './ulkeler.js';
 import { evcilHayvanlarUniverse } from './evcil-hayvanlar.js';
 import { komedyenlerUniverse } from './komedyenler.js';
+import { bigBangTheoryUniverse } from './big-bang-theory.js';
+import { chuckUniverse } from './chuck.js';
+import { doctorWhoUniverse } from './doctor-who.js';
 
 export const UNIVERSES = [
   harryPotterUniverse,
@@ -68,6 +71,9 @@ export const UNIVERSES = [
   ulkelerUniverse,
   evcilHayvanlarUniverse,
   komedyenlerUniverse,
+  bigBangTheoryUniverse,
+  chuckUniverse,
+  doctorWhoUniverse,
 ];
 
 export function getUniverseById(id) {

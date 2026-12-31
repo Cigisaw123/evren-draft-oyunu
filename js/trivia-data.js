@@ -663,12 +663,12 @@ const CATEGORY_TO_UNIVERSE_IDS = {
   marvel: ['marvel'],
   dc: ['dc'],
   got: ['got'],
-  cinema: ['hollywood', 'yesilcam', 'sanatcilar', 'yabanci-diziler', 'turk-dizileri', 'harry-potter', 'lotr', 'marvel', 'dc', 'got'],
+  cinema: ['hollywood', 'yesilcam', 'sanatcilar', 'yabanci-diziler', 'turk-dizileri', 'big-bang-theory', 'chuck', 'doctor-who', 'harry-potter', 'lotr', 'marvel', 'dc', 'got'],
 };
 
 const PEER_UNIVERSE_GROUPS = [
   ['harry-potter', 'lotr', 'got', 'marvel', 'dc'],
-  ['hollywood', 'yesilcam', 'sanatcilar', 'yabanci-diziler', 'turk-dizileri'],
+  ['hollywood', 'yesilcam', 'sanatcilar', 'yabanci-diziler', 'turk-dizileri', 'big-bang-theory', 'chuck', 'doctor-who'],
   ['yerli-sarkilar', 'yabanci-sarkilar', 'sarkicilar'],
   ['yemekler', 'tatlilar', 'icecekler', 'kahvaltiliklar', 'meyve-sebze'],
   ['futbol', 'super-lig', 'nba', 'formula1'],
