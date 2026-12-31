@@ -1,7 +1,7 @@
 export const doctorWhoUniverse = {
   "id": "doctor-who",
   "name": "Doctor Who",
-  "subtitle": "Doktorlar, Yol Arkadaşları & Zaman Lordu Düşmanları",
+  "subtitle": "Klasik & Modern Doktorlar, Yol Arkadaşları & Düşmanlar",
   "category": "Dizi & Sinema",
   "icon": "🌀",
   "accentColor": "#0ea5e9",
@@ -208,6 +208,132 @@ export const doctorWhoUniverse = {
       "faction": "Yol Arkadaşları",
       "title": "15. Doktor’un Yol Arkadaşı",
       "image": "https://static.tvmaze.com/uploads/images/medium_portrait/431/1078310.jpg"
+    },
+    {
+      "id": "dw-30",
+      "name": "İkinci Doktor (Patrick Troughton)",
+      "faction": "Klasik Doktorlar",
+      "title": "Kozmik Serseri • Blokflüt",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/TroughtonCro.jpg/330px-TroughtonCro.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-31",
+      "name": "Üçüncü Doktor (Jon Pertwee)",
+      "faction": "Klasik Doktorlar",
+      "title": "Venüs Aikidosu & Bessie",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Jon_Pertwee%2C_1946_%28B%26W%29.png/330px-Jon_Pertwee%2C_1946_%28B%26W%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-32",
+      "name": "Beşinci Doktor (Peter Davison)",
+      "faction": "Klasik Doktorlar",
+      "title": "Kereviz Sapı & Kriket",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Peter_Davison_at_MCM_BIrmingham_2025_01.jpg/330px-Peter_Davison_at_MCM_BIrmingham_2025_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-33",
+      "name": "Altıncı Doktor (Colin Baker)",
+      "faction": "Klasik Doktorlar",
+      "title": "Renkli Palto",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Colin_Baker_at_MCM_Birmingham_2025_01.jpg/330px-Colin_Baker_at_MCM_Birmingham_2025_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-34",
+      "name": "Yedinci Doktor (Sylvester McCoy)",
+      "faction": "Klasik Doktorlar",
+      "title": "Soru İşaretli Şemsiye",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Sylvester_McCoy_in_2018.jpg/330px-Sylvester_McCoy_in_2018.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-35",
+      "name": "Sekizinci Doktor (Paul McGann)",
+      "faction": "Klasik Doktorlar",
+      "title": "1996 TV Filmi & Zaman Savaşı",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Paul_McGann_2015.jpg/330px-Paul_McGann_2015.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-36",
+      "name": "K-9",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "Sadık Robot Köpek",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Doctor_Who_Experience_%288105526993%29.jpg/330px-Doctor_Who_Experience_%288105526993%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-37",
+      "name": "Susan Foreman",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "Doktor’un Torunu (1963)",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/Caroleanneford86.jpg/330px-Caroleanneford86.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-38",
+      "name": "Ian Chesterton",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "İlk Yol Arkadaşlarından",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/72/Russell_Enoch%2C_Blighty%2C_1953_%28cropped2%29.jpg/330px-Russell_Enoch%2C_Blighty%2C_1953_%28cropped2%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-39",
+      "name": "Jamie McCrimmon",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "2. Doktor’un İskoç Dostu",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/Frazer_Hines.jpg/330px-Frazer_Hines.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-40",
+      "name": "Jo Grant",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "3. Doktor & UNIT",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Katy_Manning_2026.jpg/330px-Katy_Manning_2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-41",
+      "name": "Leela",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "Sevateem Savaşçısı",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/LouiseJameson2022.jpg/330px-LouiseJameson2022.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-42",
+      "name": "Romana",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "Zaman Leydisi",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Lalla_Ward_2014.jpg/330px-Lalla_Ward_2014.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-43",
+      "name": "Tegan Jovanka",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "5. Doktor’un Hostes Dostu",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Janet_Fielding%2C_Baltimore_1987_2.jpg/330px-Janet_Fielding%2C_Baltimore_1987_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-44",
+      "name": "Ace (Dorothy McShane)",
+      "faction": "Klasik Yol Arkadaşları",
+      "title": "Nitro-9 & Beyzbol Sopası",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Sophie_Aldred%2C_%28Re%29Generation_2%2C_2016.jpg/330px-Sophie_Aldred%2C_%28Re%29Generation_2%2C_2016.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-45",
+      "name": "Davros",
+      "faction": "Klasik Düşmanlar",
+      "title": "Daleklerin Yaratıcısı",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Davros_%2810634476205%29.jpg/330px-Davros_%2810634476205%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
+    },
+    {
+      "id": "dw-46",
+      "name": "Klasik The Master (Roger Delgado)",
+      "faction": "Klasik Düşmanlar",
+      "title": "İlk Master (1971)",
+      "image": "https://static.tvmaze.com/uploads/images/medium_portrait/36/90873.jpg"
+    },
+    {
+      "id": "dw-47",
+      "name": "Rassilon",
+      "faction": "Zaman Lordları",
+      "title": "Gallifrey Kurucusu",
+      "image": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Timothy_Dalton_1987_b.jpg/330px-Timothy_Dalton_1987_b.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail"
     }
   ]
 };
